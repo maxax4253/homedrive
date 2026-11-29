@@ -147,7 +147,7 @@ func TestUpdateInstallsAndKeepsRunningCopyUntilReady(t *testing.T) {
 	if b, _ := os.ReadFile(exe); string(b) != "NEW PROGRAM" {
 		t.Fatalf("not replaced: %q", b)
 	}
-	if fi, _ := os.Stat(exe); fi.Mode().Perm()&0o100 == 0 {
+	if fi, _ := os.Stat(exe); runtime.GOOS != "windows" && fi.Mode().Perm()&0o100 == 0 { // Windows has no "runnable" flag
 		t.Fatal("new program isn't runnable")
 	}
 	if cmd.Path != exe || strings.Join(cmd.Args[1:], " ") != "app -data /x" {

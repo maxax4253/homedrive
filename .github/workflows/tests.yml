@@ -140,12 +140,19 @@ jobs:
       - name: Shellcheck
         run: shellcheck -S warning install.sh install-mac.sh install-server-mac.sh uninstall-mac.sh install-linux.sh uninstall-linux.sh homedrive server/setup.sh mac/build-app.sh
       - name: Linux installer, start to finish (installs the latest release)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           NO_OPEN=1 bash install-linux.sh
           ~/.local/bin/homedrive-server version
           test -f ~/.local/share/applications/homedrive.desktop
           bash uninstall-linux.sh
           test ! -e ~/.local/bin/homedrive-server
+      - name: Linux installer without the GitHub API (as when it's busy)
+        run: |
+          NO_OPEN=1 GITHUB_TOKEN=bad bash install-linux.sh
+          ~/.local/bin/homedrive-server version
+          bash uninstall-linux.sh
 
   windows:
     # The Windows installer on a real Windows machine, and the server's own

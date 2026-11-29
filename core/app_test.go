@@ -251,6 +251,7 @@ func TestSetupAsksBeforeUsingAFolderWithFiles(t *testing.T) {
 func TestSuggestedFolderIsNeverOneWithFiles(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // Windows
 	if got := defaultFilesRoot(); got != filepath.Join(home, "HomeDrive") {
 		t.Fatalf("fresh home: %s", got)
 	}

@@ -34,9 +34,17 @@ trap 'rm -rf "$tmp"' EXIT
 # The newest server release (tagged server-v<version>). Test builds count only
 # when there's no regular release yet, or with HOMEDRIVE_BETA=1.
 say "Finding the latest HomeDrive..."
-curl -fsSL "https://api.github.com/repos/$REPO/releases?per_page=40" -o "$tmp/releases.json" ||
-  fail "Couldn't reach GitHub. Check the internet connection and try again."
-tags=$(grep -o '"tag_name": *"server-v[^"]*"' "$tmp/releases.json" | sed 's/.*"\(server-v[^"]*\)"$/\1/')
+auth=()
+[ -z "${GITHUB_TOKEN:-}" ] || auth=(-H "Authorization: Bearer $GITHUB_TOKEN")
+if curl -fsSL "${auth[@]}" "https://api.github.com/repos/$REPO/releases?per_page=40" -o "$tmp/releases.json" 2>/dev/null; then
+  tags=$(grep -o '"tag_name": *"server-v[^"]*"' "$tmp/releases.json" | sed 's/.*"\(server-v[^"]*\)"$/\1/')
+else
+  # GitHub limits how often its API can be asked; the releases feed has the
+  # same list (newest first).
+  curl -fsSL "https://github.com/$REPO/releases.atom" -o "$tmp/releases.atom" ||
+    fail "Couldn't reach GitHub. Check the internet connection and try again."
+  tags=$(grep -o 'releases/tag/server-v[^"<]*' "$tmp/releases.atom" | sed 's|releases/tag/||' | awk '!seen[$0]++')
+fi
 [ -n "$tags" ] || fail "There's no HomeDrive release to install yet."
 tag=""
 if [ "${HOMEDRIVE_BETA:-0}" != "1" ]; then

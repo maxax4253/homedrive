@@ -125,7 +125,8 @@ jobs:
             --notes "Download the one for your computer, open it, and follow the setup page.
 
           - **Mac:** use the HomeDrive app (it has the server built in): see the README.
-          - **Windows:** HomeDrive-Server-windows-x64.zip (most PCs) or -arm64. If Windows warns about an unknown app, choose More info → Run anyway.
-          - **Linux:** HomeDrive-Server-linux-x64.tar.gz or -arm64, then run ./homedrive-server
+          - **Windows:** in PowerShell, run \`irm https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/install-windows.ps1 | iex\` (or download HomeDrive-Server-windows-x64.zip / -arm64; if Windows warns about an unknown app, choose More info → Run anyway).
+          - **Linux:** in a terminal, run \`curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/install-linux.sh | bash\` (or download HomeDrive-Server-linux-x64.tar.gz / -arm64 and run ./homedrive-server).
+          - **Phones and other computers:** open your HomeDrive's address in a browser and sign in.
 
           SHA256SUMS has each file's fingerprint."

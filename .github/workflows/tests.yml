@@ -138,4 +138,43 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Shellcheck
-        run: shellcheck -S warning install.sh install-mac.sh install-server-mac.sh uninstall-mac.sh homedrive server/setup.sh mac/build-app.sh
+        run: shellcheck -S warning install.sh install-mac.sh install-server-mac.sh uninstall-mac.sh install-linux.sh uninstall-linux.sh homedrive server/setup.sh mac/build-app.sh
+      - name: Linux installer, start to finish (installs the latest release)
+        run: |
+          NO_OPEN=1 bash install-linux.sh
+          ~/.local/bin/homedrive-server version
+          test -f ~/.local/share/applications/homedrive.desktop
+          bash uninstall-linux.sh
+          test ! -e ~/.local/bin/homedrive-server
+
+  windows:
+    # The Windows installer on a real Windows machine, and the server's own
+    # tests there.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Installer scripts parse
+        shell: pwsh
+        run: |
+          foreach ($f in 'install-windows.ps1', 'uninstall-windows.ps1') {
+            $errs = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$null, [ref]$errs) | Out-Null
+            if ($errs) { $errs; throw "$f has errors" }
+          }
+      - name: Windows installer, start to finish (installs the latest release)
+        shell: powershell
+        run: |
+          $env:NO_OPEN = '1'
+          Get-Content -Raw install-windows.ps1 | Invoke-Expression
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\HomeDrive\HomeDrive Server.exe'
+          if (-not (Test-Path $exe)) { throw 'not installed' }
+          $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'HomeDrive.lnk'
+          if (-not (Test-Path $lnk)) { throw 'no Start menu entry' }
+          Get-Content -Raw uninstall-windows.ps1 | Invoke-Expression
+          if (Test-Path $exe) { throw 'not removed' }
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: core/go.mod
+      - name: Server tests on Windows
+        shell: bash
+        run: cd core && go vet ./... && go test ./...

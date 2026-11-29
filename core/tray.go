@@ -56,7 +56,8 @@ func trayReady(ctx context.Context, a *App) {
 
 	status := systray.AddMenuItem("HomeDrive is starting…", "")
 	status.Disable()
-	open := systray.AddMenuItem("Open HomeDrive…", "Status, settings and pairing codes")
+	files := systray.AddMenuItem("Open my files", "HomeDrive in your browser")
+	open := systray.AddMenuItem("Settings and status…", "Status, settings and pairing codes")
 	pairItem := systray.AddMenuItem("Pair a device…", "Get a code to sign in on a new device")
 	folder := systray.AddMenuItem("Open files folder", "")
 	update := systray.AddMenuItem("Update available…", "Install the new version of HomeDrive")
@@ -71,7 +72,9 @@ func trayReady(ctx context.Context, a *App) {
 		if ok {
 			pairItem.Enable()
 			folder.Enable()
+			files.Enable()
 		} else {
+			files.Disable()
 			pairItem.Disable()
 			folder.Disable()
 		}
@@ -99,6 +102,8 @@ func trayReady(ctx context.Context, a *App) {
 				return
 			case <-tick.C:
 				refresh()
+			case <-files.ClickedCh:
+				_ = a.openFiles()
 			case <-open.ClickedCh:
 				a.showPage()
 			case <-pairItem.ClickedCh:

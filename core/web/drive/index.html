@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b57d0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HomeDrive">
+<title>HomeDrive</title>
+<link rel="icon" href="/web/favicon.png">
+<link rel="apple-touch-icon" href="/web/icon-512.png">
+<link rel="manifest" href="/web/manifest.webmanifest">
+<link rel="stylesheet" href="/web/drive.css">
+<script src="/web/drive.js" defer></script>
+</head>
+<body>
+<div id="boot" class="boot">Loading…</div>
+
+<!-- Sign in -->
+<main id="signin" class="signin" hidden>
+  <form id="signin-form" class="card narrow" autocomplete="on">
+    <div class="brand"><img src="/web/icon-128.png" alt=""><span>HomeDrive</span></div>
+    <h1>Sign in</h1>
+    <label for="si-user">Username</label>
+    <input id="si-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <label for="si-pass">Password</label>
+    <input id="si-pass" name="password" type="password" autocomplete="current-password">
+    <div id="si-code-box" hidden>
+      <label for="si-code">Pairing code</label>
+      <input id="si-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123 456">
+      <p class="hint">This browser hasn't been used with your HomeDrive before, so it needs a 6-digit code.
+        Get one on a device that's already signed in: <b>Settings → Devices → Add a device</b>.
+        Or on the computer HomeDrive runs on, open HomeDrive and choose <b>Get a pairing code</b>.</p>
+    </div>
+    <div id="si-error" class="error" hidden></div>
+    <button class="primary wide" type="submit">Sign in</button>
+  </form>
+</main>
+
+<!-- The drive -->
+<div id="app" class="app" hidden>
+  <header class="top">
+    <button id="menu-btn" class="icon-btn only-small" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    <a class="brand" href="#/files/"><img src="/web/icon-128.png" alt=""><span>HomeDrive</span></a>
+    <form id="search-form" class="search" role="search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="search" type="search" placeholder="Search your files" autocomplete="off">
+    </form>
+  </header>
+  <nav id="side" class="side">
+    <button id="new-btn" class="primary new"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New</button>
+    <a data-view="files" href="#/files/"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>My files</a>
+    <a data-view="recent" href="#/recent"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Recent</a>
+    <a data-view="starred" href="#/starred"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Starred</a>
+    <a data-view="links" href="#/links"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Shared links</a>
+    <a data-view="trash" href="#/trash"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Trash</a>
+    <a data-view="settings" href="#/settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
+    <div id="storage" class="storage"></div>
+  </nav>
+  <div id="scrim" class="scrim" hidden></div>
+  <main id="main" class="main">
+    <div class="bar">
+      <div id="crumbs" class="crumbs"></div>
+      <div id="sel-actions" class="sel-actions" hidden></div>
+    </div>
+    <div id="content" class="content"></div>
+  </main>
+  <div id="drop" class="drop" hidden><div>Drop files to upload</div></div>
+  <div id="uploads" class="uploads" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+</div>
+
+<div id="modal" class="modal" hidden><div class="card" role="dialog" aria-modal="true"></div></div>
+<div id="viewer" class="viewer" hidden></div>
+<input id="file-input" type="file" multiple hidden>
+</body>
+</html>

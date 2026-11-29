@@ -277,8 +277,12 @@ func (srv *Server) pairingRoutes(mux *http.ServeMux) {
 			return nil, err
 		}
 		token := makeToken(u.Username, u.TokenVersion, srv.cfg.Secret, srv.cfg.TokenDays)
-		return map[string]any{"device_key": key, "device_id": dev.ID, "token": token,
-			"username": u.Username, "is_admin": u.IsAdmin}, nil
+		out := map[string]any{"device_key": key, "device_id": dev.ID, "token": token,
+			"username": u.Username, "is_admin": u.IsAdmin}
+		if isWeb(r) {
+			return srv.signInBrowser(w, r, out), nil
+		}
+		return out, nil
 	}))
 
 	// Make a code to pair another device (for yourself, or the admin for anyone).
@@ -336,7 +340,7 @@ func (srv *Server) checkDevice(r *http.Request, user string) (*Device, error) {
 	if !srv.login.Allow("baddev:"+ip, badDeviceLimit, failureWindow, false) {
 		return nil, fail(429, "Too many tries from this address. Wait a few minutes.")
 	}
-	key := r.Header.Get(deviceHeader)
+	_, key, _ := credentials(r)
 	if key == "" {
 		return nil, &apiError{403, pairingRequired}
 	}

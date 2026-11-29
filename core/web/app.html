@@ -169,6 +169,7 @@
         <div>People</div><div id="d-people">—</div>
       </div>
       <div class="note warn" id="d-note" hidden></div>
+      <div class="actions" id="d-files-row"><button class="primary" id="d-files">Open my files</button></div>
       <div class="actions" id="d-login-row" hidden><button class="primary" id="d-login">Sign in to Tailscale</button></div>
     </div>
 
@@ -195,7 +196,7 @@
         <div class="row"><span class="spin" id="d-upd-spin" hidden></span>
           <button id="d-upd-check">Check for updates</button><button class="primary" id="d-upd-go" hidden>Update now</button></div>
       </div>
-      <p style="margin:18px 0 0;font-size:13px">Manage people, share links and devices from the HomeDrive app on any device signed in as the admin.</p>
+      <p style="margin:18px 0 0;font-size:13px">Manage people, share links and devices in HomeDrive's Settings, on any device signed in as the admin.</p>
     </div>
   </section>
 </main>
@@ -382,6 +383,11 @@ async function newCode(prefix) {
       document.querySelector('[data-step="4"] p').textContent =
         "This Mac signs in to HomeDrive by itself. To use HomeDrive on another computer or phone, open HomeDrive there and sign in with:";
       $("w-done").textContent = "Open HomeDrive";
+    } else {
+      document.querySelector('[data-step="4"] h2').textContent = "You're all set";
+      document.querySelector('[data-step="4"] p').textContent =
+        "To use HomeDrive on your phone or another computer, open the address below in its web browser (on a Mac, use the HomeDrive app) and sign in with:";
+      $("w-done").textContent = "Open my files";
     }
     $("w-user").textContent = s.username || "";
   }
@@ -391,7 +397,12 @@ $("w-newcode").onclick = () => newCode("w");
 function tellApp(msg) {
   try { window.webkit.messageHandlers.homedrive.postMessage(msg); return true; } catch (_) { return false; }
 }
-$("w-done").onclick = () => { if (!tellApp("setup-done")) show(); };
+$("w-done").onclick = () => {
+  if (tellApp("setup-done")) return;
+  call("open-files", {}).catch((e) => notice(e.message));
+  show();
+};
+$("d-files").onclick = () => call("open-files", {}).catch((e) => notice(e.message));
 
 // ---------------------------------------------------------------- dashboard
 
@@ -405,6 +416,7 @@ function fillDash(s) {
   const addr = address(s);
   $("d-address").textContent = addr || (ts.state === "off" ? s.local_address + " (this computer only)" : "—");
   $("d-copy").hidden = !addr;
+  $("d-files-row").hidden = !!s.embedded || !s.running;
   $("d-folder").textContent = s.files_root;
   $("d-people").textContent = (s.users || 0) + (s.users === 1 ? " account" : " accounts") +
     " · " + (s.devices || 0) + (s.devices === 1 ? " device" : " devices");

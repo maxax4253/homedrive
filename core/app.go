@@ -62,6 +62,10 @@ type AppSettings struct {
 }
 
 type App struct {
+	ticketMu    sync.Mutex
+	ticket      string
+	ticketUntil time.Time
+
 	dataDir  string
 	listen   string
 	token    string
@@ -341,6 +345,41 @@ func (a *App) Handler() http.Handler {
 		return map[string]any{"device_key": key, "device_id": dev.ID, "token": token, "username": u.Username,
 			"address": "http://" + a.listen}, nil
 	})))
+	// Open the browser version on this computer, signed in as the owner: being
+	// at this computer already proves who you are, so no pairing code. The
+	// page (or the tray) asks for a one-time ticket and opens the browser with
+	// it; the browser trades it for its sign-in.
+	mux.HandleFunc("POST /app/api/open-files", a.only(a.api(func(r *http.Request) (any, error) {
+		if a.drive.Load() == nil {
+			return nil, fail(409, "Finish setting up first.")
+		}
+		return nil, a.openFiles()
+	})))
+	mux.HandleFunc("GET /app/files", func(w http.ResponseWriter, r *http.Request) {
+		if !a.useTicket(r.URL.Query().Get("t")) {
+			a.notAllowed(w)
+			return
+		}
+		s, d := a.settings.Load(), a.drive.Load()
+		u := (*User)(nil)
+		if s != nil && d != nil {
+			u = d.users.Get(s.Username)
+		}
+		if u == nil {
+			a.notAllowed(w)
+			return
+		}
+		out := map[string]any{"token": makeToken(u.Username, u.TokenVersion, d.cfg.Secret, d.cfg.TokenDays)}
+		_, key, _ := credentials(r)
+		if dev := d.devices.Check(key, "127.0.0.1"); dev == nil || dev.User != u.Username {
+			if _, newKey, err := d.devices.Add(u.Username, "This computer (browser)", "127.0.0.1"); err == nil {
+				out["device_key"] = newKey
+			}
+		}
+		d.signInBrowser(w, r, out)
+		w.Header().Set("Cache-Control", "no-store")
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+	})
 	mux.HandleFunc("POST /app/api/shutdown", a.only(a.api(func(r *http.Request) (any, error) {
 		if !a.embedded || a.shutdown == nil {
 			return nil, fail(409, "Quit HomeDrive from its menu-bar icon.")
@@ -408,6 +447,27 @@ func (a *App) only(h http.HandlerFunc) http.HandlerFunc {
 		w.Header().Set("Cache-Control", "no-store")
 		h(w, r)
 	}
+}
+
+// openFiles opens the browser version, signed in, in the computer's browser.
+func (a *App) openFiles() error {
+	t := randomHex(24)
+	a.ticketMu.Lock()
+	a.ticket, a.ticketUntil = t, time.Now().Add(time.Minute)
+	a.ticketMu.Unlock()
+	return openInSystem("http://" + a.listen + "/app/files?t=" + t)
+}
+
+// useTicket: the one-time ticket from openFiles (each works once, for a minute).
+func (a *App) useTicket(t string) bool {
+	a.ticketMu.Lock()
+	defer a.ticketMu.Unlock()
+	ok := t != "" && a.ticket != "" && time.Now().Before(a.ticketUntil) &&
+		subtle.ConstantTimeCompare([]byte(t), []byte(a.ticket)) == 1
+	if ok {
+		a.ticket = ""
+	}
+	return ok
 }
 
 func (a *App) notAllowed(w http.ResponseWriter) {

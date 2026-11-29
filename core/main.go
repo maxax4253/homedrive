@@ -161,15 +161,13 @@ func (srv *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	srv.Routes(mux)
 	srv.publicApp().Routes(mux)
+	srv.webRoutes(mux)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case strings.HasPrefix(r.URL.Path, "/api/"):
+		if strings.HasPrefix(r.URL.Path, "/api/") {
 			writeJSON(w, 404, map[string]string{"detail": "Not Found"})
-		case r.URL.Path == "/":
-			page(w, 200, "HomeDrive", "<h1>Nothing to see here</h1><div class='meta'>Open the full link you were sent.</div>")
-		default:
-			w.WriteHeader(404)
+			return
 		}
+		w.WriteHeader(404)
 	})
 	return mux
 }

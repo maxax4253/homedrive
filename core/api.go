@@ -137,10 +137,11 @@ func (srv *Server) authed(adminOnly bool, h handler) http.HandlerFunc {
 }
 
 func (srv *Server) session(r *http.Request) (*session, error) {
-	header := r.Header.Get("Authorization")
-	token := ""
-	if len(header) > 7 && strings.EqualFold(header[:7], "bearer ") {
-		token = header[7:]
+	token, _, fromCookie := credentials(r)
+	// A browser's cookies go along with any request to this site, so changes
+	// must also carry the header that only this site's own page can add.
+	if fromCookie && !safeMethod(r) && !isWeb(r) {
+		return nil, fail(403, "Not allowed from here.")
 	}
 	name, version, ok := checkToken(token, srv.cfg.Secret)
 	if !ok {
@@ -406,7 +407,11 @@ func (srv *Server) loginHandler(w http.ResponseWriter, r *http.Request) (any, er
 		srv.login.Clear(k)
 	}
 	token := makeToken(u.Username, u.TokenVersion, srv.cfg.Secret, srv.cfg.TokenDays)
-	return map[string]any{"token": token, "username": u.Username, "is_admin": u.IsAdmin}, nil
+	out := map[string]any{"token": token, "username": u.Username, "is_admin": u.IsAdmin}
+	if isWeb(r) {
+		return srv.signInBrowser(w, r, out), nil
+	}
+	return out, nil
 }
 
 func (srv *Server) me(w http.ResponseWriter, r *http.Request, s *session) (any, error) {
@@ -415,6 +420,9 @@ func (srv *Server) me(w http.ResponseWriter, r *http.Request, s *session) (any, 
 		"username": s.user.Username, "is_admin": s.user.IsAdmin, "quota": s.user.QuotaBytes,
 		"links_enabled": srv.publicURL() != "", "backups_enabled": false,
 		"cleanup_days": srv.cfg.CleanupDays, "drive_used": driveUsed,
+	}
+	if ts := srv.tailnetStatus(); ts.State == "running" && ts.Address != "" {
+		info["address"] = ts.Address // where other devices reach this HomeDrive
 	}
 	if q := s.user.QuotaBytes; q != nil && *q > 0 {
 		info["total"], info["used"], info["free"], info["scope"] = *q, driveUsed, max(0, *q-driveUsed), "quota"
@@ -443,7 +451,11 @@ func (srv *Server) changeMyPassword(w http.ResponseWriter, r *http.Request, s *s
 		return nil, fail(400, err.Error())
 	}
 	u := srv.users.Get(s.user.Username)
-	return map[string]any{"token": makeToken(u.Username, u.TokenVersion, srv.cfg.Secret, srv.cfg.TokenDays)}, nil
+	out := map[string]any{"token": makeToken(u.Username, u.TokenVersion, srv.cfg.Secret, srv.cfg.TokenDays)}
+	if isWeb(r) {
+		return srv.signInBrowser(w, r, out), nil
+	}
+	return out, nil
 }
 
 // ---------------------------------------------------------------- browsing
@@ -577,6 +589,30 @@ func serveFile(w http.ResponseWriter, r *http.Request, p, name string, extra map
 	http.ServeContent(w, r, "", info.ModTime(), f)
 }
 
+// serveInline shows a picture, video, sound, PDF or text file in the browser.
+func serveInline(w http.ResponseWriter, r *http.Request, p string) {
+	f, err := os.Open(p)
+	if err != nil {
+		writeJSON(w, 404, map[string]string{"detail": "File not found"})
+		return
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		writeJSON(w, 404, map[string]string{"detail": "File not found"})
+		return
+	}
+	m := mimeFor(p)
+	if m == "text/plain" {
+		m = "text/plain; charset=utf-8"
+	}
+	w.Header().Set("Content-Type", m)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Content-Disposition", "inline")
+	w.Header().Set("Cache-Control", "private, no-cache")
+	http.ServeContent(w, r, "", info.ModTime(), f)
+}
+
 func (srv *Server) download(w http.ResponseWriter, r *http.Request, s *session) (any, error) {
 	p, err := s.space.Resolve(r.URL.Query().Get("path"))
 	if err != nil {
@@ -584,6 +620,10 @@ func (srv *Server) download(w http.ResponseWriter, r *http.Request, s *session) 
 	}
 	if !isFile(p) {
 		return nil, fail(404, "File not found")
+	}
+	if r.URL.Query().Get("inline") == "true" && inlineSafe(mimeFor(p)) {
+		serveInline(w, r, p)
+		return handled{}, nil
 	}
 	serveFile(w, r, p, filepath.Base(p), nil)
 	return handled{}, nil

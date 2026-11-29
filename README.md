@@ -1,48 +1,53 @@
 # HomeDrive
 
-A small self-hosted drive with a **native Mac app**: no web page and no Finder sync.
+Your own Google Drive, on a computer at home. Your files stay on that computer;
+your phone, laptop and anyone you share a link with reach them from anywhere.
+Tailscale (for the secure connection) is built in: nothing else to install.
 
-- `server/` is a Python (FastAPI) API that runs in Docker on the home server and serves one folder (default `~/drive`).
-- `mac/` is a SwiftUI Mac app for browsing, uploading, downloading and Quick Look previews.
-
-The server listens only on the Tailscale IP, so it's reachable from your devices and nothing else.
+- **Mac:** a native app. The same app either keeps your files on that Mac, or connects to your HomeDrive elsewhere.
+- **Windows, Linux, phones, any browser:** open your HomeDrive's address (`https://homedrive.<your-tailnet>.ts.net`) and sign in. On a phone, *Add to Home Screen* makes it look like an app.
+- New devices need a one-time 6-digit **pairing code** as well as the password (Settings → Devices → Add a device).
 
 ## Install
 
-**Server** (on the Linux machine that holds your files: Debian, Ubuntu or Mint):
+Install HomeDrive on the computer that will keep your files, then follow the setup it opens (pick a folder, make an account, sign in to Tailscale).
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/maxax4253/homedrive/main/install.sh | bash
-```
-
-It installs Docker and Tailscale if they're missing, asks for a username, password and storage folder, and starts HomeDrive on `http://<tailscale-ip>:8090`. Afterwards:
-
-```bash
-homedrive status     # running? address, free space, backups, links
-homedrive update     # get the latest version
-homedrive logs       # follow the server log
-homedrive password   # change the admin password
-
-homedrive backup /mnt/backup   # nightly backups to that folder (ideally another drive)
-homedrive backup now           # back up right now
-homedrive links on             # public share links through Tailscale Funnel
-```
-
-**Mac app** (after the first install, use **Settings → Check for updates** to update from inside the app):
+**Mac** (Terminal):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/maxax4253/homedrive/main/install-mac.sh | bash
 ```
 
-It downloads the latest build from GitHub Releases (Apple silicon and Intel) into `/Applications`. Sign in with the address from `homedrive url`.
+Open HomeDrive and choose **Keep my files on this Mac**. On your other Macs, install the same app and choose **Connect to my HomeDrive**.
 
-**Make a Mac your HomeDrive (no Docker, no Terminal setup):** the same app. Open HomeDrive and choose **Keep my files on this Mac**; it sets up the server inside the app (Tailscale included) and signs this Mac in.
+**Windows** (PowerShell):
 
-To remove HomeDrive from a Mac (your files are kept):
+```powershell
+irm https://raw.githubusercontent.com/maxax4253/homedrive/main/install-windows.ps1 | iex
+```
+
+**Linux** (Ubuntu, Mint, Fedora, Debian, ...; in a terminal):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/maxax4253/homedrive/main/uninstall-mac.sh | bash
+curl -fsSL https://raw.githubusercontent.com/maxax4253/homedrive/main/install-linux.sh | bash
 ```
+
+On Windows and Linux, HomeDrive lives in the system tray: **Open my files** opens it in your browser, **Settings and status** has the address and pairing codes. Running an install command again updates HomeDrive (it also updates itself).
+
+To remove HomeDrive (your files are kept):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/maxax4253/homedrive/main/uninstall-mac.sh | bash     # Mac
+curl -fsSL https://raw.githubusercontent.com/maxax4253/homedrive/main/uninstall-linux.sh | bash   # Linux
+```
+
+```powershell
+irm https://raw.githubusercontent.com/maxax4253/homedrive/main/uninstall-windows.ps1 | iex       # Windows
+```
+
+### The older Docker server
+
+The first version ran in Docker on a Linux server (`install.sh`, managed with the `homedrive` command). `homedrive switch` moves such a server to the new one, keeping accounts, share links and stars; `homedrive switch-back` undoes it.
 
 To build the Mac app yourself instead, you need the Xcode command line tools: `xcode-select --install`, then `mac/build-app.sh`. To work on the code, open `mac/Package.swift` in Xcode.
 

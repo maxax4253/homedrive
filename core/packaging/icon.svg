@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
     <radialGradient id="bg" cx="0.5" cy="0.32" r="0.85">
-      <stop offset="0" stop-color="#1c2a5c"/><stop offset="0.6" stop-color="#0d1330"/><stop offset="1" stop-color="#05070f"/>
+      <stop offset="0" stop-color="#4a4d53"/><stop offset="0.6" stop-color="#25272b"/><stop offset="1" stop-color="#111214"/>
     </radialGradient>
     <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
     <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#3fa8ff" stop-opacity=".42"/><stop offset="1" stop-color="#3fa8ff" stop-opacity="0"/>
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".16"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="top" x1="0.2" y1="0" x2="0.8" y2="1">
       <stop offset="0" stop-color="#f4f6f8"/><stop offset="0.5" stop-color="#cdd3da"/><stop offset="1" stop-color="#9aa2ac"/>
@@ -28,17 +28,17 @@
   <!-- tile and the design around the drive -->
   <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
   <g clip-path="url(#tile)">
-    <g stroke="#6f8cff" stroke-opacity=".07" stroke-width="2">
+    <g stroke="#ffffff" stroke-opacity=".05" stroke-width="2">
       <path d="M100 200H924M100 300H924M100 400H924M100 500H924M100 600H924M100 700H924M100 800H924"/>
       <path d="M200 100V924M300 100V924M400 100V924M500 100V924M600 100V924M700 100V924M800 100V924"/>
     </g>
     <circle cx="512" cy="520" r="380" fill="url(#glow)"/>
-    <g fill="none" stroke="#7fd4ff" stroke-width="4">
-      <circle cx="512" cy="520" r="390" stroke-opacity=".16"/>
-      <circle cx="512" cy="520" r="330" stroke-opacity=".22" stroke-dasharray="14 18"/>
+    <g fill="none" stroke="#ffffff" stroke-width="4">
+      <circle cx="512" cy="520" r="390" stroke-opacity=".14"/>
+      <circle cx="512" cy="520" r="330" stroke-opacity=".18" stroke-dasharray="14 18"/>
     </g>
-    <g fill="#bfeaff"><circle cx="512" cy="130" r="11"/><circle cx="868" cy="360" r="9"/><circle cx="156" cy="360" r="9"/></g>
-    <g fill="#4fc3ff" filter="url(#blur)"><circle cx="512" cy="130" r="15"/><circle cx="868" cy="360" r="12"/><circle cx="156" cy="360" r="12"/></g>
+    <g fill="#f4f5f7"><circle cx="512" cy="130" r="11"/><circle cx="868" cy="360" r="9"/><circle cx="156" cy="360" r="9"/></g>
+    <g fill="#ffffff" filter="url(#blur)" opacity=".7"><circle cx="512" cy="130" r="15"/><circle cx="868" cy="360" r="12"/><circle cx="156" cy="360" r="12"/></g>
   </g>
 
   <g filter="url(#shadow)">
@@ -56,8 +56,8 @@
   <rect x="226" y="704" width="70" height="98" rx="18" fill="#8b929b"/>
   <rect x="728" y="704" width="70" height="98" rx="18" fill="#8b929b"/>
   <!-- status light -->
-  <rect x="640" y="742" width="54" height="12" rx="6" fill="#6fe0ff"/>
-  <rect x="640" y="742" width="54" height="12" rx="6" fill="#6fe0ff" filter="url(#blur)"/>
+  <rect x="640" y="742" width="54" height="12" rx="6" fill="#ffffff"/>
+  <rect x="640" y="742" width="54" height="12" rx="6" fill="#ffffff" filter="url(#blur)"/>
   <!-- cover edge highlight -->
   <path d="M206 694 L818 694" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
 
@@ -78,7 +78,7 @@
   <rect x="344" y="228" width="70" height="9" rx="2" fill="#e8ebef"/>
   <rect x="340" y="246" width="110" height="5" rx="2" fill="#9aa2ad"/>
   <rect x="338" y="259" width="94" height="5" rx="2" fill="#9aa2ad"/>
-  <path d="M440 222 L452 232 L452 244 L428 244 L428 232 Z" fill="#6fe0ff"/>
+  <path d="M440 222 L452 232 L452 244 L428 244 L428 232 Z" fill="#e8ebef"/>
   <!-- screws -->
   <g fill="#6b727c" stroke="#e9ecef" stroke-width="3">
     <circle cx="344" cy="198" r="11"/><circle cx="680" cy="198" r="11"/>

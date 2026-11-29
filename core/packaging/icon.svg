@@ -8,16 +8,16 @@
       <stop offset="0" stop-color="#3fa8ff" stop-opacity=".42"/><stop offset="1" stop-color="#3fa8ff" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="top" x1="0.2" y1="0" x2="0.8" y2="1">
-      <stop offset="0" stop-color="#6a717c"/><stop offset="0.45" stop-color="#434953"/><stop offset="1" stop-color="#262a31"/>
+      <stop offset="0" stop-color="#f4f6f8"/><stop offset="0.5" stop-color="#cdd3da"/><stop offset="1" stop-color="#9aa2ac"/>
     </linearGradient>
     <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0.25" stop-color="#fff" stop-opacity="0"/><stop offset="0.42" stop-color="#fff" stop-opacity=".13"/><stop offset="0.6" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0.25" stop-color="#fff" stop-opacity="0"/><stop offset="0.42" stop-color="#fff" stop-opacity=".5"/><stop offset="0.6" stop-color="#fff" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="base" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3a3f47"/><stop offset="1" stop-color="#181b20"/>
+      <stop offset="0" stop-color="#a3aab3"/><stop offset="1" stop-color="#5d646d"/>
     </linearGradient>
     <linearGradient id="hub" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#7c838e"/><stop offset="1" stop-color="#3a3f47"/>
+      <stop offset="0" stop-color="#f7f8fa"/><stop offset="1" stop-color="#b3bac3"/>
     </linearGradient>
     <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%">
       <feDropShadow dx="0" dy="30" stdDeviation="28" flood-color="#000" flood-opacity=".6"/>
@@ -53,24 +53,24 @@
     <rect x="504" y="718" width="14" height="72" rx="3"/><rect x="530" y="718" width="14" height="72" rx="3"/>
     <rect x="556" y="718" width="14" height="72" rx="3"/><rect x="582" y="718" width="14" height="72" rx="3"/>
   </g>
-  <rect x="226" y="704" width="70" height="98" rx="18" fill="#2c3038"/>
-  <rect x="728" y="704" width="70" height="98" rx="18" fill="#2c3038"/>
+  <rect x="226" y="704" width="70" height="98" rx="18" fill="#8b929b"/>
+  <rect x="728" y="704" width="70" height="98" rx="18" fill="#8b929b"/>
   <!-- status light -->
   <rect x="640" y="742" width="54" height="12" rx="6" fill="#6fe0ff"/>
   <rect x="640" y="742" width="54" height="12" rx="6" fill="#6fe0ff" filter="url(#blur)"/>
   <!-- cover edge highlight -->
-  <path d="M206 694 L818 694" stroke="#9aa2ad" stroke-width="5" stroke-linecap="round"/>
+  <path d="M206 694 L818 694" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
 
   <!-- embossed platter well -->
-  <ellipse cx="500" cy="478" rx="222" ry="180" fill="#000" fill-opacity=".22"/>
-  <ellipse cx="500" cy="472" rx="222" ry="180" fill="none" stroke="#a9b1bc" stroke-opacity=".75" stroke-width="7"/>
-  <ellipse cx="500" cy="480" rx="216" ry="174" fill="none" stroke="#000" stroke-opacity=".4" stroke-width="5"/>
+  <ellipse cx="500" cy="478" rx="222" ry="180" fill="#5d646d" fill-opacity=".12"/>
+  <ellipse cx="500" cy="472" rx="222" ry="180" fill="none" stroke="#ffffff" stroke-opacity=".95" stroke-width="7"/>
+  <ellipse cx="500" cy="480" rx="216" ry="174" fill="none" stroke="#6b727c" stroke-opacity=".55" stroke-width="5"/>
   <!-- actuator bay bump, top right -->
-  <path d="M640 236 Q648 220 666 222 L700 226 Q716 228 720 244 L764 450 Q768 470 750 470 L730 470 Q716 470 712 456 Z" fill="#000" fill-opacity=".14" stroke="#a9b1bc" stroke-opacity=".38" stroke-width="5"/>
+  <path d="M640 236 Q648 220 666 222 L700 226 Q716 228 720 244 L764 450 Q768 470 750 470 L730 470 Q716 470 712 456 Z" fill="#5d646d" fill-opacity=".08" stroke="#ffffff" stroke-opacity=".8" stroke-width="5"/>
   <!-- hub -->
-  <ellipse cx="500" cy="480" rx="78" ry="62" fill="#000" fill-opacity=".3"/>
+  <ellipse cx="500" cy="482" rx="78" ry="62" fill="#5d646d" fill-opacity=".35"/>
   <ellipse cx="500" cy="472" rx="74" ry="58" fill="url(#hub)"/>
-  <ellipse cx="500" cy="468" rx="58" ry="44" fill="none" stroke="#c4cad2" stroke-opacity=".7" stroke-width="4"/>
+  <ellipse cx="500" cy="468" rx="58" ry="44" fill="none" stroke="#8d949e" stroke-opacity=".6" stroke-width="4"/>
   <!-- cover sheen -->
   <path d="M318 196 Q322 176 344 176 L680 176 Q702 176 706 196 L826 676 Q830 700 806 700 L218 700 Q194 700 198 676 Z" fill="url(#sheen)"/>
   <!-- label: HomeDrive's own, top left -->
@@ -80,7 +80,7 @@
   <rect x="338" y="259" width="94" height="5" rx="2" fill="#9aa2ad"/>
   <path d="M440 222 L452 232 L452 244 L428 244 L428 232 Z" fill="#6fe0ff"/>
   <!-- screws -->
-  <g fill="#1a1d22" stroke="#9aa2ad" stroke-width="3">
+  <g fill="#6b727c" stroke="#e9ecef" stroke-width="3">
     <circle cx="344" cy="198" r="11"/><circle cx="680" cy="198" r="11"/>
     <circle cx="302" cy="330" r="11"/><circle cx="778" cy="560" r="11"/>
     <circle cx="226" cy="672" r="12"/><circle cx="798" cy="672" r="12"/>

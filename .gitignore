@@ -11,3 +11,4 @@ mac/.swiftpm/
 *.xcodeproj/xcuserdata/
 .DS_Store
 mac/dist/
+rsrc_windows_*.syso

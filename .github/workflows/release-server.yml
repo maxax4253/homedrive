@@ -48,6 +48,9 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: core/go.mod
+      - name: Windows icon
+        shell: bash
+        run: cd core && go run github.com/tc-hib/go-winres@v0.3.3 simply --icon packaging/icon-256.png --arch amd64,arm64 --product-name HomeDrive --file-description HomeDrive
       - name: Build
         env:
           V: ${{ needs.version.outputs.version }}
@@ -81,6 +84,9 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: core/go.mod
+      - name: Windows icon
+        shell: bash
+        run: cd core && go run github.com/tc-hib/go-winres@v0.3.3 simply --icon packaging/icon-256.png --arch amd64,arm64 --product-name HomeDrive --file-description HomeDrive
       - name: Build HomeDrive Server.exe (with the HomeDrive window)
         shell: bash
         env:

@@ -25,27 +25,11 @@
     <filter id="blur"><feGaussianBlur stdDeviation="6"/></filter>
   </defs>
 
-  <!-- tile and the design around the drive -->
-  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
-  <g clip-path="url(#tile)">
-    <g stroke="#ffffff" stroke-opacity=".05" stroke-width="2">
-      <path d="M100 200H924M100 300H924M100 400H924M100 500H924M100 600H924M100 700H924M100 800H924"/>
-      <path d="M200 100V924M300 100V924M400 100V924M500 100V924M600 100V924M700 100V924M800 100V924"/>
-    </g>
-    <circle cx="512" cy="520" r="380" fill="url(#glow)"/>
-    <g fill="none" stroke="#ffffff" stroke-width="4">
-      <circle cx="512" cy="520" r="390" stroke-opacity=".14"/>
-      <circle cx="512" cy="520" r="330" stroke-opacity=".18" stroke-dasharray="14 18"/>
-    </g>
-    <g fill="#f4f5f7"><circle cx="512" cy="130" r="11"/><circle cx="868" cy="360" r="9"/><circle cx="156" cy="360" r="9"/></g>
-    <g fill="#ffffff" filter="url(#blur)" opacity=".7"><circle cx="512" cy="130" r="15"/><circle cx="868" cy="360" r="12"/><circle cx="156" cy="360" r="12"/></g>
-  </g>
-
   <g filter="url(#shadow)">
     <!-- base with vents -->
-    <path d="M206 690 L818 690 L818 790 Q818 812 796 812 L228 812 Q206 812 206 790 Z" fill="url(#base)"/>
+    <path d="M206 690 L818 690 L818 790 Q818 812 796 812 L228 812 Q206 812 206 790 Z" fill="url(#base)" stroke="#555c65" stroke-width="3"/>
     <!-- top cover, seen from a little above -->
-    <path d="M318 196 Q322 176 344 176 L680 176 Q702 176 706 196 L826 676 Q830 700 806 700 L218 700 Q194 700 198 676 Z" fill="url(#top)"/>
+    <path d="M318 196 Q322 176 344 176 L680 176 Q702 176 706 196 L826 676 Q830 700 806 700 L218 700 Q194 700 198 676 Z" fill="url(#top)" stroke="#7f8790" stroke-width="3"/>
   </g>
   <!-- vents and feet -->
   <g fill="#07080a">

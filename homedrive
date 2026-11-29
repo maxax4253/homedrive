@@ -217,6 +217,8 @@ switch_to_new() {
   write_service
   $SUDO systemctl enable --now homedrive
   touch "$SWITCHED"
+  # So "homedrive status" etc. know about the new server.
+  $SUDO install -m 755 "$DIR/homedrive" /usr/local/bin/homedrive 2>/dev/null || true
   [ "$(id -u)" -ne 0 ] || chown "$OWNER" "$SWITCHED"
 
   echo
@@ -242,6 +244,15 @@ switch_to_new() {
   echo
   echo "$st"
   echo
+  case "$st" in
+    *"HomeDrive is at"*) ;;
+    *)
+      echo "Not finished yet: HomeDrive isn't connected to Tailscale."
+      echo "Finish the step above, then check with: homedrive status"
+      echo "When it shows your https address, run: homedrive pair"
+      echo "To go back to the old server: homedrive switch-back"
+      return 0 ;;
+  esac
   echo "Done: HomeDrive now runs as the new server. To use it on your Mac:"
   echo "  1. Open HomeDrive, Settings > Sign out, then sign in again with:"
   echo "  2. Server: the https address above. Name: $admin. Password: the same as before."

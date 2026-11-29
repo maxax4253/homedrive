@@ -1,89 +1,88 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
-    <radialGradient id="bg" cx="0.5" cy="0.35" r="0.8">
-      <stop offset="0" stop-color="#22357a"/><stop offset="0.6" stop-color="#121a42"/><stop offset="1" stop-color="#080c22"/>
+    <radialGradient id="bg" cx="0.5" cy="0.32" r="0.85">
+      <stop offset="0" stop-color="#1c2a5c"/><stop offset="0.6" stop-color="#0d1330"/><stop offset="1" stop-color="#05070f"/>
     </radialGradient>
     <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
     <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#4fc3ff" stop-opacity=".55"/><stop offset="1" stop-color="#4fc3ff" stop-opacity="0"/>
+      <stop offset="0" stop-color="#3fa8ff" stop-opacity=".42"/><stop offset="1" stop-color="#3fa8ff" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="alu" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#f7f8fa"/><stop offset="0.5" stop-color="#dfe3e8"/><stop offset="1" stop-color="#b9c0c9"/>
+    <linearGradient id="top" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#6a717c"/><stop offset="0.45" stop-color="#434953"/><stop offset="1" stop-color="#262a31"/>
     </linearGradient>
-    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#a7aeb8"/><stop offset="1" stop-color="#6c737d"/>
-    </linearGradient>
-    <radialGradient id="platter" cx="0.38" cy="0.3" r="0.8">
-      <stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#d9dde3"/><stop offset="1" stop-color="#8f96a0"/>
-    </radialGradient>
     <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.45" stop-color="#fff" stop-opacity=".55"/><stop offset="0.55" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0.25" stop-color="#fff" stop-opacity="0"/><stop offset="0.42" stop-color="#fff" stop-opacity=".13"/><stop offset="0.6" stop-color="#fff" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="arm" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#fbfcfd"/><stop offset="1" stop-color="#9ea5ae"/>
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3f47"/><stop offset="1" stop-color="#181b20"/>
+    </linearGradient>
+    <linearGradient id="hub" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7c838e"/><stop offset="1" stop-color="#3a3f47"/>
     </linearGradient>
     <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%">
-      <feDropShadow dx="0" dy="26" stdDeviation="26" flood-color="#000" flood-opacity=".55"/>
+      <feDropShadow dx="0" dy="30" stdDeviation="28" flood-color="#000" flood-opacity=".6"/>
     </filter>
     <filter id="blur"><feGaussianBlur stdDeviation="6"/></filter>
   </defs>
 
-  <!-- tile -->
+  <!-- tile and the design around the drive -->
   <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
   <g clip-path="url(#tile)">
-    <!-- faint grid -->
-    <g stroke="#6f8cff" stroke-opacity=".08" stroke-width="2">
+    <g stroke="#6f8cff" stroke-opacity=".07" stroke-width="2">
       <path d="M100 200H924M100 300H924M100 400H924M100 500H924M100 600H924M100 700H924M100 800H924"/>
       <path d="M200 100V924M300 100V924M400 100V924M500 100V924M600 100V924M700 100V924M800 100V924"/>
     </g>
-    <!-- glow and orbit rings: your files, reachable from anywhere -->
-    <circle cx="512" cy="520" r="360" fill="url(#glow)"/>
+    <circle cx="512" cy="520" r="380" fill="url(#glow)"/>
     <g fill="none" stroke="#7fd4ff" stroke-width="4">
-      <ellipse cx="512" cy="520" rx="380" ry="380" stroke-opacity=".18"/>
-      <ellipse cx="512" cy="520" rx="300" ry="300" stroke-opacity=".28" stroke-dasharray="14 18"/>
+      <circle cx="512" cy="520" r="390" stroke-opacity=".16"/>
+      <circle cx="512" cy="520" r="330" stroke-opacity=".22" stroke-dasharray="14 18"/>
     </g>
-    <g fill="#bfeaff">
-      <circle cx="512" cy="140" r="12"/><circle cx="843" cy="330" r="10"/><circle cx="181" cy="330" r="10"/>
-      <circle cx="232" cy="760" r="9"/><circle cx="792" cy="760" r="9"/>
-    </g>
-    <g fill="#4fc3ff" filter="url(#blur)" opacity=".9">
-      <circle cx="512" cy="140" r="16"/><circle cx="843" cy="330" r="13"/><circle cx="181" cy="330" r="13"/>
-    </g>
+    <g fill="#bfeaff"><circle cx="512" cy="130" r="11"/><circle cx="868" cy="360" r="9"/><circle cx="156" cy="360" r="9"/></g>
+    <g fill="#4fc3ff" filter="url(#blur)"><circle cx="512" cy="130" r="15"/><circle cx="868" cy="360" r="12"/><circle cx="156" cy="360" r="12"/></g>
   </g>
 
-  <!-- the drive: an aluminum slab seen from a little above -->
   <g filter="url(#shadow)">
-    <!-- front edge -->
-    <path d="M206 600 Q206 560 246 560 L778 560 Q818 560 818 600 L818 690 Q818 730 778 730 L246 730 Q206 730 206 690 Z" fill="url(#front)"/>
-    <!-- top face -->
-    <path d="M262 300 Q266 270 298 270 L726 270 Q758 270 762 300 L816 620 Q820 660 780 660 L244 660 Q204 660 208 620 Z" fill="url(#alu)"/>
+    <!-- base with vents -->
+    <path d="M206 690 L818 690 L818 790 Q818 812 796 812 L228 812 Q206 812 206 790 Z" fill="url(#base)"/>
+    <!-- top cover, seen from a little above -->
+    <path d="M318 196 Q322 176 344 176 L680 176 Q702 176 706 196 L826 676 Q830 700 806 700 L218 700 Q194 700 198 676 Z" fill="url(#top)"/>
   </g>
+  <!-- vents and feet -->
+  <g fill="#07080a">
+    <rect x="452" y="718" width="14" height="72" rx="3"/><rect x="478" y="718" width="14" height="72" rx="3"/>
+    <rect x="504" y="718" width="14" height="72" rx="3"/><rect x="530" y="718" width="14" height="72" rx="3"/>
+    <rect x="556" y="718" width="14" height="72" rx="3"/><rect x="582" y="718" width="14" height="72" rx="3"/>
+  </g>
+  <rect x="226" y="704" width="70" height="98" rx="18" fill="#2c3038"/>
+  <rect x="728" y="704" width="70" height="98" rx="18" fill="#2c3038"/>
   <!-- status light -->
-  <rect x="704" y="686" width="54" height="12" rx="6" fill="#6fe0ff"/>
-  <rect x="704" y="686" width="54" height="12" rx="6" fill="#6fe0ff" filter="url(#blur)"/>
-  <!-- window into the drive -->
-  <path d="M296 310 Q298 296 314 296 L710 296 Q726 296 728 310 L772 606 Q774 626 754 626 L270 626 Q250 626 252 606 Z" fill="#16181d"/>
-  <!-- platter -->
-  <ellipse cx="470" cy="462" rx="178" ry="150" fill="#0b0c0f"/>
-  <ellipse cx="470" cy="460" rx="168" ry="141" fill="url(#platter)"/>
-  <ellipse cx="470" cy="460" rx="168" ry="141" fill="url(#sheen)"/>
-  <g fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.5">
-    <ellipse cx="470" cy="460" rx="132" ry="111"/><ellipse cx="470" cy="460" rx="98" ry="82"/>
+  <rect x="640" y="742" width="54" height="12" rx="6" fill="#6fe0ff"/>
+  <rect x="640" y="742" width="54" height="12" rx="6" fill="#6fe0ff" filter="url(#blur)"/>
+  <!-- cover edge highlight -->
+  <path d="M206 694 L818 694" stroke="#9aa2ad" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- embossed platter well -->
+  <ellipse cx="500" cy="478" rx="222" ry="180" fill="#000" fill-opacity=".22"/>
+  <ellipse cx="500" cy="472" rx="222" ry="180" fill="none" stroke="#a9b1bc" stroke-opacity=".75" stroke-width="7"/>
+  <ellipse cx="500" cy="480" rx="216" ry="174" fill="none" stroke="#000" stroke-opacity=".4" stroke-width="5"/>
+  <!-- actuator bay bump, top right -->
+  <path d="M640 236 Q648 220 666 222 L700 226 Q716 228 720 244 L764 450 Q768 470 750 470 L730 470 Q716 470 712 456 Z" fill="#000" fill-opacity=".14" stroke="#a9b1bc" stroke-opacity=".38" stroke-width="5"/>
+  <!-- hub -->
+  <ellipse cx="500" cy="480" rx="78" ry="62" fill="#000" fill-opacity=".3"/>
+  <ellipse cx="500" cy="472" rx="74" ry="58" fill="url(#hub)"/>
+  <ellipse cx="500" cy="468" rx="58" ry="44" fill="none" stroke="#c4cad2" stroke-opacity=".7" stroke-width="4"/>
+  <!-- cover sheen -->
+  <path d="M318 196 Q322 176 344 176 L680 176 Q702 176 706 196 L826 676 Q830 700 806 700 L218 700 Q194 700 198 676 Z" fill="url(#sheen)"/>
+  <!-- label: HomeDrive's own, top left -->
+  <path d="M334 214 L470 214 L466 276 L322 276 Z" fill="#0b0d11" stroke="#c9ced5" stroke-width="3"/>
+  <rect x="344" y="228" width="70" height="9" rx="2" fill="#e8ebef"/>
+  <rect x="340" y="246" width="110" height="5" rx="2" fill="#9aa2ad"/>
+  <rect x="338" y="259" width="94" height="5" rx="2" fill="#9aa2ad"/>
+  <path d="M440 222 L452 232 L452 244 L428 244 L428 232 Z" fill="#6fe0ff"/>
+  <!-- screws -->
+  <g fill="#1a1d22" stroke="#9aa2ad" stroke-width="3">
+    <circle cx="344" cy="198" r="11"/><circle cx="680" cy="198" r="11"/>
+    <circle cx="302" cy="330" r="11"/><circle cx="778" cy="560" r="11"/>
+    <circle cx="226" cy="672" r="12"/><circle cx="798" cy="672" r="12"/>
   </g>
-  <ellipse cx="470" cy="460" rx="50" ry="42" fill="#c3c8cf"/>
-  <ellipse cx="470" cy="460" rx="40" ry="33" fill="#eef0f3"/>
-  <g fill="#3a3e44">
-    <ellipse cx="470" cy="434" rx="6" ry="5"/><ellipse cx="492" cy="444" rx="6" ry="5"/><ellipse cx="500" cy="460" rx="6" ry="5"/>
-    <ellipse cx="492" cy="476" rx="6" ry="5"/><ellipse cx="470" cy="486" rx="6" ry="5"/><ellipse cx="448" cy="476" rx="6" ry="5"/>
-    <ellipse cx="440" cy="460" rx="6" ry="5"/><ellipse cx="448" cy="444" rx="6" ry="5"/>
-  </g>
-  <ellipse cx="470" cy="460" rx="13" ry="11" fill="#3a3e44"/>
-  <!-- actuator arm -->
-  <path d="M676 588 L556 404 L576 394 L712 574 Z" fill="url(#arm)"/>
-  <path d="M556 404 L546 380 L566 370 L576 394 Z" fill="#e6e9ed" stroke="#7d848d" stroke-width="2"/>
-  <ellipse cx="694" cy="584" rx="40" ry="34" fill="#c3c8cf"/>
-  <ellipse cx="694" cy="584" rx="18" ry="15" fill="#5e646d"/>
-  <rect x="640" y="316" width="58" height="30" rx="6" fill="#f0a020"/>
-  <!-- top edge highlight -->
-  <path d="M298 272 L726 272" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/>
 </svg>

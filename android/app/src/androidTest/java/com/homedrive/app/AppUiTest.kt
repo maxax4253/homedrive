@@ -1,6 +1,9 @@
 package com.homedrive.app
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
@@ -49,13 +52,13 @@ class AppUiTest {
 
     /** What's on screen, for the failure message (the test report is all CI shows). */
     private fun screen(): String = try {
-        compose.onAllNodes(isRoot()).fetchSemanticsNodes().joinToString("\n---\n") { root ->
+        compose.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().joinToString("\n---\n") { root ->
             buildString {
-                fun walk(n: androidx.compose.ui.semantics.SemanticsNode, depth: Int) {
-                    val texts = n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString { it.text }
-                    val tag = n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)
-                    val desc = n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)?.joinToString()
-                    val edit = n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.EditableText)?.text
+                fun walk(n: SemanticsNode, depth: Int) {
+                    val texts = n.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }
+                    val tag = n.config.getOrNull(SemanticsProperties.TestTag)
+                    val desc = n.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
+                    val edit = n.config.getOrNull(SemanticsProperties.EditableText)?.text
                     val line = listOfNotNull(tag?.let { "#$it" }, texts?.let { "\"$it\"" }, edit?.let { "edit=\"$it\"" }, desc?.let { "($it)" })
                     if (line.isNotEmpty()) append("  ".repeat(depth)).append(line.joinToString(" ")).append('\n')
                     n.children.forEach { walk(it, depth + 1) }

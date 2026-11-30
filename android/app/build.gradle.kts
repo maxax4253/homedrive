@@ -67,10 +67,13 @@ android {
     lint {
         abortOnError = true
         checkReleaseBuilds = true
-        // Every finding in the build log (not just the first).
+        // Every finding in the build log (not just the first). "stdout" is a special name here.
         textReport = true
-        textOutput = file("stdout")
+        textOutput = File("stdout")
         disable += setOf("MissingTranslation", "GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
+        // Wrongly reports produceState blocks that do set their value (a known false alarm
+        // with Kotlin 2's code model); every produceState here sets it.
+        disable += "ProduceStateDoesNotAssignValue"
     }
 }
 

@@ -176,8 +176,10 @@ jobs:
         env:
           HOMEDRIVE_BIN: ${{ runner.temp }}/homedrive
           HD_DATA: ${{ runner.temp }}/hd/data
+          SCREENSHOTS: ${{ matrix.api == 34 }}
         with:
           api-level: ${{ matrix.api }}
+          profile: ${{ matrix.api == 34 && 'pixel_6' || '' }}
           arch: x86_64
           target: google_apis
           disable-animations: true

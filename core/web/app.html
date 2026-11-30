@@ -74,6 +74,26 @@
            justify-content: center; padding: 20px; z-index: 10; }
   .modal .card { max-width: 460px; width: 100%; margin: 0; box-shadow: 0 12px 40px rgba(0,0,0,.35); }
   .modal p { color: var(--text); white-space: pre-line; }
+  .choice { display: grid; gap: 12px; margin-top: 18px; }
+  .choice button { text-align: left; border-radius: 14px; padding: 16px 18px; color: var(--text); display: block; width: 100%; }
+  .choice button b { display: block; font-size: 16px; margin-bottom: 3px; color: var(--blue); }
+  .choice button span { color: var(--muted); font-weight: 400; }
+  .choice button:hover { border-color: var(--blue); }
+  .folders { border: 1px solid var(--line); border-radius: 12px; margin-top: 8px; max-height: 300px; overflow-y: auto; }
+  .folders label { display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 14px; font-weight: 400;
+                   border-top: 1px solid var(--line); cursor: pointer; }
+  .folders label:first-child { border-top: none; }
+  .folders input { width: 18px; height: 18px; margin: 0; accent-color: var(--blue); flex: none; }
+  .folders .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .folders .s { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  ul.plain { list-style: none; margin: 0; padding: 0; }
+  ul.plain li { padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  ul.plain li:first-child { border-top: none; }
+  ul.plain .when { color: var(--muted); font-size: 12px; display: block; }
+  ul.plain .what { color: var(--muted); }
+  button.danger { color: var(--red); }
+  .bar { height: 6px; background: var(--line); border-radius: 6px; overflow: hidden; margin-top: 12px; }
+  .bar > div { height: 100%; background: var(--blue); width: 0; transition: width .3s; }
   ol { margin: 0 0 14px; padding-left: 20px; color: var(--muted); }
   ol li { margin-bottom: 6px; }
   ol b { color: var(--text); }
@@ -91,6 +111,54 @@
 
   <div id="loading" class="card"><span class="spin"></span> Loading…</div>
 
+  <!-- ============================== first choice ============================== -->
+  <section id="choose" hidden>
+    <div class="card">
+      <h2>Welcome to HomeDrive</h2>
+      <p>Your own Google Drive, on a computer at home. How will you use it on this computer?</p>
+      <div class="choice">
+        <button id="pick-host"><b>Keep my files on this computer</b>
+          <span>This computer becomes your HomeDrive. Your phone and other computers connect to it.</span></button>
+        <button id="pick-connect"><b>Connect to my HomeDrive</b>
+          <span>Your files are on another computer. This one keeps a copy in a folder, synced both ways.</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== connect to a HomeDrive elsewhere ============================== -->
+  <section id="connect" hidden>
+    <div class="steps"><span></span><span></span></div>
+
+    <div class="card" data-cstep="1">
+      <h2>Connect to your HomeDrive</h2>
+      <p>Sign in like on any new device. You need a pairing code from a device that's already signed in
+        (Settings → Devices → Add a device), or from HomeDrive on the computer it runs on.</p>
+      <label for="c-addr">Address</label>
+      <input type="text" id="c-addr" spellcheck="false" autocomplete="url" autocapitalize="none" placeholder="https://homedrive.….ts.net">
+      <label for="c-name">Name</label>
+      <input type="text" id="c-name" spellcheck="false" autocomplete="username" autocapitalize="none">
+      <label for="c-pw">Password</label>
+      <input type="password" id="c-pw" autocomplete="current-password">
+      <label for="c-code">Pairing code</label>
+      <input type="text" id="c-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123 456">
+      <div class="error"></div>
+      <div class="actions"><button id="c-back1">Back</button><button class="primary" id="c-connect">Connect</button></div>
+    </div>
+
+    <div class="card" data-cstep="2" hidden>
+      <h2>Where should your files go?</h2>
+      <p>HomeDrive keeps this folder and your HomeDrive the same: what you add, change or delete in one shows up in the other.</p>
+      <label for="c-folder-in">Folder on this computer</label>
+      <input type="text" id="c-folder-in" spellcheck="false" autocomplete="off">
+      <label>What to sync here</label>
+      <div class="hint" id="c-pick-hint">Loading your folders…</div>
+      <div class="folders" id="c-pick"></div>
+      <div class="hint" id="c-pick-sum"></div>
+      <div class="error"></div>
+      <div class="actions"><button class="link" id="c-cancel">Sign out</button><button class="primary" id="c-start">Start syncing</button></div>
+    </div>
+  </section>
+
   <!-- ============================== setup wizard ============================== -->
   <section id="wizard" hidden>
     <div class="steps"><span></span><span></span><span></span><span></span></div>
@@ -102,7 +170,7 @@
       <input type="text" id="folder" spellcheck="false" autocomplete="off">
       <div class="hint">A new folder is fine. Anything already in it shows up in HomeDrive.</div>
       <div class="error"></div>
-      <div class="actions"><button class="primary" id="next1">Next</button></div>
+      <div class="actions"><button id="back1" hidden>Back</button><button class="primary" id="next1">Next</button></div>
     </div>
 
     <div class="card" data-step="2" hidden>
@@ -183,11 +251,84 @@
       <div class="actions"><button class="primary" id="d-newcode">Get a pairing code</button></div>
     </div>
 
+  </section>
+
+  <!-- ============================== connected: sync status ============================== -->
+  <section id="cdash" hidden>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h3 style="margin:0">Sync</h3>
+        <span class="pill ok" id="c-pill">Up to date</span>
+      </div>
+      <p id="c-line" style="margin:14px 0 0;color:var(--text)"></p>
+      <div class="hint mono" id="c-current"></div>
+      <div class="bar" id="c-bar" hidden><div></div></div>
+      <div class="note warn" id="c-note" hidden></div>
+      <div id="c-signin" hidden>
+        <label for="c-signin-pw">Password</label>
+        <input type="password" id="c-signin-pw" autocomplete="current-password">
+        <div id="c-signin-codebox" hidden>
+          <label for="c-signin-code">Pairing code</label>
+          <input type="text" id="c-signin-code" inputmode="numeric" maxlength="7" placeholder="123 456">
+          <div class="hint">This computer was removed from your HomeDrive, so it needs a new pairing code.</div>
+        </div>
+        <div class="error"></div>
+        <div class="actions"><button class="primary" id="c-signin-go">Sign in</button></div>
+      </div>
+      <div class="actions"><button id="c-pause">Pause</button><button id="c-now">Sync now</button><button class="primary" id="c-open">Open HomeDrive folder</button></div>
+    </div>
+
+    <div class="card" id="c-question" hidden>
+      <h3>Waiting for you</h3>
+      <p id="c-q-text" style="color:var(--text)"></p>
+      <ul class="plain mono" id="c-q-list"></ul>
+      <div class="actions"><button id="c-q-back">Put them back</button><button class="danger" id="c-q-del">Delete them</button></div>
+    </div>
+
+    <div class="card" id="c-problems" hidden>
+      <h3>Not synced</h3>
+      <ul class="plain" id="c-prob-list"></ul>
+    </div>
+
+    <div class="card">
+      <h3>Folder</h3>
+      <div class="kv">
+        <div>On this computer</div>
+        <div class="row"><span class="mono" id="c-folder"></span><button class="link" id="c-change">Change…</button></div>
+        <div>Syncing</div>
+        <div class="row"><span id="c-what"></span><button class="link" id="c-choose">Choose folders…</button></div>
+        <div>Disk</div><div id="c-disk">—</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Your HomeDrive</h3>
+      <div class="kv">
+        <div>Address</div>
+        <div class="row"><span class="mono" id="c-server"></span><button class="link" id="c-web">Open in browser</button></div>
+        <div>Signed in as</div><div id="c-user"></div>
+      </div>
+      <div id="c-code-box" hidden>
+        <div class="code" id="c-paircode"></div>
+        <div class="hint" id="c-paircode-hint" style="text-align:center"></div>
+      </div>
+      <div class="actions"><button class="danger" id="c-signout">Sign out</button><button class="primary" id="c-newcode">Add a device</button></div>
+    </div>
+
+    <div class="card">
+      <h3>Recent activity</h3>
+      <ul class="plain" id="c-activity"></ul>
+      <div class="actions" id="c-more-row" hidden><button class="link" id="c-more">Show more</button></div>
+    </div>
+  </section>
+
+  <!-- ============================== settings (both kinds) ============================== -->
+  <section id="settings" hidden>
     <div class="card">
       <h3>Settings</h3>
       <div class="switch">
         <div><div style="font-weight:500">Start when this computer starts</div>
-          <div class="hint">So your files are always reachable.</div></div>
+          <div class="hint" id="d-auto-hint">So your files are always reachable.</div></div>
         <input type="checkbox" id="d-autostart" role="switch" aria-label="Start when this computer starts">
       </div>
       <div class="switch" style="margin-top:18px">
@@ -196,10 +337,20 @@
         <div class="row"><span class="spin" id="d-upd-spin" hidden></span>
           <button id="d-upd-check">Check for updates</button><button class="primary" id="d-upd-go" hidden>Update now</button></div>
       </div>
-      <p style="margin:18px 0 0;font-size:13px">Manage people, share links and devices in HomeDrive's Settings, on any device signed in as the admin.</p>
+      <p style="margin:18px 0 0;font-size:13px" id="d-manage">Manage people, share links and devices in HomeDrive's Settings, on any device signed in as the admin.</p>
     </div>
   </section>
 </main>
+
+<div class="modal" id="fmodal" hidden role="dialog" aria-modal="true" aria-labelledby="fmodal-title">
+  <div class="card">
+    <h2 id="fmodal-title">Choose folders</h2>
+    <p>Folders you turn off stay on HomeDrive. Their copies on this computer are removed (unless they have changes that aren't on HomeDrive yet).</p>
+    <div class="folders" id="f-pick"></div>
+    <div class="hint" id="f-sum"></div>
+    <div class="actions"><button id="f-cancel">Cancel</button><button class="primary" id="f-save">Save</button></div>
+  </div>
+</div>
 
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
   <div class="card">
@@ -270,8 +421,8 @@ function fmtSize(n) {
 let step = 1;
 function goto(n) {
   step = n;
-  document.querySelectorAll("[data-step]").forEach((c) => { c.hidden = Number(c.dataset.step) !== n; });
-  document.querySelectorAll(".steps span").forEach((s, i) => s.classList.toggle("on", i < n));
+  document.querySelectorAll("#wizard [data-step]").forEach((c) => { c.hidden = Number(c.dataset.step) !== n; });
+  document.querySelectorAll("#wizard .steps span").forEach((s, i) => s.classList.toggle("on", i < n));
   const first = document.querySelector(`[data-step="${n}"] input`);
   if (first) first.focus();
   if (n === 3) pollTailscale();
@@ -421,15 +572,6 @@ function fillDash(s) {
   $("d-people").textContent = (s.users || 0) + (s.users === 1 ? " account" : " accounts") +
     " · " + (s.devices || 0) + (s.devices === 1 ? " device" : " devices");
   if (s.disk) $("d-disk").textContent = fmtSize(s.disk.free) + " free of " + fmtSize(s.disk.total);
-  $("d-autostart").checked = !!s.autostart;
-  const u = s.update || {};
-  $("d-ver").textContent = "HomeDrive " + s.version;
-  $("d-upd").textContent = u.busy ? u.status
-    : u.available ? "Version " + u.available + " is available."
-    : u.status || u.error || (u.checked ? "You're up to date." : "Checks for updates automatically.");
-  $("d-upd-go").hidden = !u.available || u.busy;
-  $("d-upd-check").hidden = !!u.available || u.busy;
-  $("d-upd-spin").hidden = !u.busy;
 
   let pill = ["ok", "Running"], reach = "", note = "";
   if (!s.running) { pill = ["bad", "Not running"]; note = "HomeDrive couldn't start. Check the log in " + s.data_dir + "."; }
@@ -448,6 +590,21 @@ function fillDash(s) {
   $("d-note").hidden = !note;
   $("d-note").textContent = note;
   $("d-login-row").hidden = !s.needs_tailscale_login;
+}
+
+function fillSettings(s) {
+  const connect = s.mode === "connect";
+  $("d-autostart").checked = !!s.autostart;
+  $("d-auto-hint").textContent = connect ? "So your files keep syncing." : "So your files are always reachable.";
+  $("d-manage").hidden = connect;
+  const u = s.update || {};
+  $("d-ver").textContent = "HomeDrive " + s.version;
+  $("d-upd").textContent = u.busy ? u.status
+    : u.available ? "Version " + u.available + " is available."
+    : u.status || u.error || (u.checked ? "You're up to date." : "Checks for updates automatically.");
+  $("d-upd-go").hidden = !u.available || u.busy;
+  $("d-upd-check").hidden = !!u.available || u.busy;
+  $("d-upd-spin").hidden = !u.busy;
 }
 
 $("d-copy").onclick = async () => {
@@ -476,18 +633,345 @@ $("d-login").onclick = () => call("open-login", {}).catch((e) => notice(e.messag
 $("d-newcode").onclick = () => newCode("d");
 $("d-upd-check").onclick = async () => {
   $("d-upd-spin").hidden = false;
-  try { state.update = await call("update-check", {}); fillDash(state); }
+  try { state.update = await call("update-check", {}); fillSettings(state); }
   catch (e) { $("d-upd").textContent = e.message; }
   finally { $("d-upd-spin").hidden = true; }
 };
 $("d-upd-go").onclick = async () => {
-  if (!(await ask("Update HomeDrive?", "HomeDrive restarts to update. Your devices lose connection for a moment.", { ok: "Update now" }))) return;
-  try { state.update = await call("update", {}); fillDash(state); }
+  const what = state.mode === "connect" ? "Syncing pauses for a moment." : "Your devices lose connection for a moment.";
+  if (!(await ask("Update HomeDrive?", "HomeDrive restarts to update. " + what, { ok: "Update now" }))) return;
+  try { state.update = await call("update", {}); fillSettings(state); }
   catch (e) { notice(e.message); }
 };
 $("d-autostart").onchange = async (e) => {
   try { await call("autostart", { on: e.target.checked }); }
   catch (err) { e.target.checked = !e.target.checked; notice(err.message); }
+};
+
+// ---------------------------------------------------------------- first choice
+
+function view(name) {
+  ["choose", "connect", "wizard", "dash", "cdash"].forEach((id) => { $(id).hidden = id !== name; });
+  $("settings").hidden = !(name === "dash" || name === "cdash");
+}
+$("pick-host").onclick = () => { view("wizard"); $("back1").hidden = false; goto(1); };
+$("pick-connect").onclick = () => { view("connect"); cgoto(1); };
+$("back1").onclick = () => view("choose");
+
+// ---------------------------------------------------------------- connect to a HomeDrive elsewhere
+
+function cgoto(n) {
+  document.querySelectorAll("#connect [data-cstep]").forEach((c) => { c.hidden = Number(c.dataset.cstep) !== n; });
+  document.querySelectorAll("#connect .steps span").forEach((s, i) => s.classList.toggle("on", i < n));
+  const first = document.querySelector(`[data-cstep="${n}"] input`);
+  if (first) first.focus();
+  if (n === 2) loadPick();
+}
+$("c-back1").onclick = () => view("choose");
+function codeInput(el) {
+  el.addEventListener("input", () => {
+    const d = el.value.replace(/\D/g, "").slice(0, 6);
+    el.value = d.length > 3 ? d.slice(0, 3) + " " + d.slice(3) : d;
+  });
+}
+codeInput($("c-code"));
+codeInput($("c-signin-code"));
+
+$("c-connect").onclick = async () => {
+  const card = document.querySelector('[data-cstep="1"]');
+  showError(card, null);
+  $("c-connect").disabled = true;
+  $("c-connect").textContent = "Connecting…";
+  try {
+    state = await call("connect", { server: $("c-addr").value, username: $("c-name").value,
+                                    password: $("c-pw").value, code: $("c-code").value });
+    $("c-pw").value = $("c-code").value = "";
+    cgoto(2);
+  } catch (e) {
+    showError(card, e);
+  } finally {
+    $("c-connect").disabled = false;
+    $("c-connect").textContent = "Connect";
+  }
+};
+
+// The folders at the top of the HomeDrive, to pick what syncs here.
+let topFolders = null;
+async function loadFolders(folder) {
+  topFolders = await call("client/folders", { folder: folder || "" });
+  return topFolders;
+}
+function renderPick(box, exclude) {
+  box.replaceChildren();
+  const admin = state.client && state.client.is_admin;
+  for (const f of topFolders.folders) {
+    const label = document.createElement("label");
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.value = f.name;
+    cb.checked = !exclude.includes(f.name);
+    const n = document.createElement("span");
+    n.className = "n";
+    n.textContent = f.name;
+    const sz = document.createElement("span");
+    sz.className = "s";
+    sz.textContent = (admin && f.name === "Users" ? "everyone's own files · " : "") + fmtSize(f.size);
+    label.append(cb, n, sz);
+    box.append(label);
+  }
+  box.hidden = !topFolders.folders.length;
+}
+function pickedExclude(box) {
+  return [...box.querySelectorAll("input")].filter((c) => !c.checked).map((c) => c.value);
+}
+function pickSummary(box, out, verb) {
+  const ex = pickedExclude(box);
+  let total = topFolders.loose_size;
+  for (const f of topFolders.folders) if (!ex.includes(f.name)) total += f.size;
+  out.textContent = fmtSize(total) + " " + verb + (topFolders.free ? " · " + fmtSize(topFolders.free) + " free on this computer" : "");
+  out.classList.toggle("warn", !!topFolders.free && total > topFolders.free - 1e9);
+}
+async function loadPick() {
+  const c = state.client || {};
+  if (!$("c-folder-in").value) $("c-folder-in").value = c.folder || c.default_folder || "";
+  $("c-pick-hint").textContent = "Loading your folders…";
+  $("c-pick").replaceChildren();
+  $("c-pick-sum").textContent = "";
+  try {
+    await loadFolders($("c-folder-in").value);
+    renderPick($("c-pick"), c.exclude || []);
+    $("c-pick-hint").textContent = topFolders.folders.length
+      ? "Untick folders you don't need on this computer. You can change this later."
+      : "Everything in your HomeDrive.";
+    pickSummary($("c-pick"), $("c-pick-sum"), "to download");
+  } catch (e) {
+    $("c-pick-hint").textContent = e.message;
+  }
+}
+$("c-pick").onchange = () => pickSummary($("c-pick"), $("c-pick-sum"), "to download");
+
+// A folder that already has files: they get merged with HomeDrive's.
+async function confirmMerge(r) {
+  const more = r.count > r.examples.length ? ", …" : "";
+  return ask("This folder already has files",
+    "“" + r.folder + "” has " + r.count + (r.count === 1 ? " item" : " items") + " (" + r.examples.join(", ") + more + ").\n\n" +
+    "They'll be added to your HomeDrive, and your HomeDrive's files will be added here. Files with the same name are compared; if they're different, both are kept.",
+    { ok: "Use it", cancel: "Pick another folder" });
+}
+
+$("c-start").onclick = async () => {
+  const card = document.querySelector('[data-cstep="2"]');
+  showError(card, null);
+  const body = { folder: $("c-folder-in").value,
+                 exclude: topFolders ? pickedExclude($("c-pick")) : ((state.client || {}).exclude || []) };
+  $("c-start").disabled = true;
+  try {
+    let r = await call("client/start", body);
+    if (r.needs_confirm) {
+      if (!(await confirmMerge(r))) { $("c-folder-in").focus(); return; }
+      r = await call("client/start", Object.assign(body, { use_existing: true }));
+    }
+    state = r;
+    show();
+  } catch (e) {
+    showError(card, e);
+  } finally {
+    $("c-start").disabled = false;
+  }
+};
+
+async function signOut() {
+  if (!(await ask("Sign out on this computer?",
+      "Syncing stops, and this computer is removed from your HomeDrive's devices. The files in your HomeDrive folder stay on this computer as they are.",
+      { ok: "Sign out" }))) return;
+  try { state = await call("client/disconnect", {}); show(); }
+  catch (e) { notice(e.message); }
+}
+$("c-cancel").onclick = signOut;
+$("c-signout").onclick = signOut;
+
+// ---------------------------------------------------------------- connected: sync status
+
+function ago(t) {
+  const s = Math.max(0, Math.round(Date.now() / 1000 - t));
+  if (s < 45) return "just now";
+  if (s < 3600) return Math.round(s / 60) + " min ago";
+  if (s < 86400) return new Date(t * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return new Date(t * 1000).toLocaleDateString([], { month: "short", day: "numeric" });
+}
+const files = (n) => n + (n === 1 ? " file" : " files");
+let peakLeft = 0, moreActivity = false;
+$("c-more").onclick = () => { moreActivity = !moreActivity; fillClient(state); };
+
+function fillClient(s) {
+  const c = s.client || {}, st = c.status || { state: "starting" };
+  const pills = { idle: ["ok", "Up to date"], syncing: ["wait", "Syncing"], paused: ["wait", "Paused"],
+                  offline: ["bad", "Offline"], error: ["bad", "Problem"], signin: ["bad", "Sign in needed"],
+                  "folder-missing": ["bad", "Folder missing"], starting: ["wait", "Starting"] };
+  let pill = pills[st.state] || pills.starting;
+  if (st.question) pill = ["wait", "Waiting for you"];
+  $("c-pill").className = "pill " + pill[0];
+  $("c-pill").textContent = pill[1];
+
+  let line = "";
+  if (st.state === "syncing") {
+    const parts = [];
+    if (st.uploads) parts.push("uploading " + files(st.uploads));
+    if (st.downloads) parts.push("downloading " + files(st.downloads));
+    line = parts.length ? parts.join(" and ") : "syncing";
+    line = line[0].toUpperCase() + line.slice(1) + (st.bytes_left ? " · " + fmtSize(st.bytes_left) + " left" : "") + "…";
+  } else if (st.question) {
+    line = "Some deletions are waiting for your answer below. Everything else keeps syncing.";
+  } else if (st.state === "idle") {
+    line = "Everything is synced" + (st.last_sync ? " · checked " + ago(st.last_sync) : "") + ".";
+  } else if (st.state === "paused") {
+    line = "Syncing is paused. Changes wait until you resume.";
+  } else if (st.state === "starting") {
+    line = "Getting ready…";
+  }
+  $("c-line").textContent = line;
+  $("c-line").hidden = !line;
+  $("c-current").textContent = st.state === "syncing" ? (st.current || "") : "";
+  if (st.state === "syncing" && st.bytes_left > 0) {
+    peakLeft = Math.max(peakLeft, st.bytes_left);
+    $("c-bar").hidden = false;
+    $("c-bar").firstElementChild.style.width = (100 * (1 - st.bytes_left / peakLeft)).toFixed(1) + "%";
+  } else {
+    peakLeft = 0;
+    $("c-bar").hidden = true;
+  }
+  $("c-note").hidden = !st.message;
+  $("c-note").textContent = st.message || "";
+  $("c-signin").hidden = st.state !== "signin";
+  $("c-pause").textContent = c.paused ? "Resume" : "Pause";
+  $("c-now").hidden = !!c.paused;
+
+  const q = st.question;
+  $("c-question").hidden = !q;
+  if (q) {
+    $("c-q-text").textContent = q.where === "here"
+      ? files(q.count) + " were deleted from your HomeDrive folder on this computer at once. Delete them from HomeDrive too? (They'd go to HomeDrive's Trash.)"
+      : files(q.count) + " were deleted from HomeDrive at once. Remove them from this computer too?";
+    const items = q.examples.map((p) => { const li = document.createElement("li"); li.textContent = p; return li; });
+    if (q.count > q.examples.length) {
+      const li = document.createElement("li");
+      li.textContent = "…and " + (q.count - q.examples.length) + " more";
+      items.push(li);
+    }
+    $("c-q-list").replaceChildren(...items);
+    $("c-q-del").textContent = q.where === "here" ? "Delete from HomeDrive" : "Remove from this computer";
+  }
+
+  const probs = st.problems || [];
+  $("c-problems").hidden = !probs.length;
+  $("c-prob-list").replaceChildren(...probs.slice(0, 20).map((p) => {
+    const li = document.createElement("li");
+    if (p.path) {
+      const b = document.createElement("b");
+      b.textContent = p.path;
+      li.append(b, document.createElement("br"));
+    }
+    const t = document.createElement("span");
+    t.className = "what";
+    t.textContent = p.text;
+    li.append(t);
+    return li;
+  }));
+
+  $("c-folder").textContent = c.folder || "";
+  $("c-what").textContent = c.exclude && c.exclude.length ? "Everything except " + c.exclude.join(", ") : "Everything";
+  $("c-disk").textContent = c.free ? fmtSize(c.free) + " free" : "—";
+  $("c-server").textContent = c.server || "";
+  $("c-user").textContent = (c.username || "") + (c.is_admin ? " (admin)" : "");
+  const all = st.activity || [];
+  const acts = all.slice(0, moreActivity ? 50 : 6);
+  $("c-more-row").hidden = all.length <= 6;
+  $("c-more").textContent = moreActivity ? "Show less" : "Show more";
+  $("c-activity").replaceChildren(...(acts.length ? acts.map((a) => {
+    const li = document.createElement("li");
+    const w = document.createElement("span");
+    w.className = "when";
+    w.textContent = ago(a.time);
+    li.append(w, document.createTextNode(a.text));
+    return li;
+  }) : [Object.assign(document.createElement("li"), { textContent: "Nothing yet." })]));
+}
+
+$("c-pause").onclick = async () => {
+  try { state = await call("client/pause", { paused: !state.client.paused }); fillClient(state); }
+  catch (e) { notice(e.message); }
+};
+$("c-now").onclick = () => call("client/sync-now", {}).catch((e) => notice(e.message));
+$("c-open").onclick = () => call("client/open-folder", {}).catch((e) => notice(e.message));
+$("c-web").onclick = () => call("client/open-web", {}).catch((e) => notice(e.message));
+async function answer(remove) {
+  const q = state.client && state.client.status && state.client.status.question;
+  if (!q) return;
+  try { state = await call("client/answer", { where: q.where, remove }); fillClient(state); }
+  catch (e) { notice(e.message); }
+}
+$("c-q-back").onclick = () => answer(false);
+$("c-q-del").onclick = () => answer(true);
+$("c-signin-go").onclick = async () => {
+  const box = $("c-signin");
+  showError(box, null);
+  try {
+    const r = await call("client/signin", { password: $("c-signin-pw").value, code: $("c-signin-code").value });
+    if (r.needs_code) {
+      $("c-signin-codebox").hidden = false;
+      $("c-signin-code").focus();
+      showError(box, new Error("This computer needs a new pairing code."));
+      return;
+    }
+    $("c-signin-pw").value = $("c-signin-code").value = "";
+    $("c-signin-codebox").hidden = true;
+    state = r;
+    fillClient(state);
+  } catch (e) { showError(box, e); }
+};
+$("c-newcode").onclick = async () => {
+  try {
+    const c = await call("client/pair-code", {});
+    $("c-paircode").textContent = c.code.slice(0, 3) + " " + c.code.slice(3);
+    const until = new Date(c.expires * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    $("c-paircode-hint").textContent = "Sign in on the new device as " + c.username + " with this code. Works once, until " + until + ".";
+    $("c-code-box").hidden = false;
+  } catch (e) { notice(e.message); }
+};
+$("c-change").onclick = async () => {
+  const typed = await ask("Use a different folder",
+    "Which folder should HomeDrive sync from now on? Nothing is moved or deleted: the current folder stays on this computer as it is, and the new one gets its own copy.",
+    { input: state.client.folder, ok: "Use this folder" });
+  if (!typed || typed.trim() === state.client.folder) return;
+  try {
+    let r = await call("client/change-folder", { folder: typed });
+    if (r.needs_confirm) {
+      if (!(await confirmMerge(r))) return;
+      r = await call("client/change-folder", { folder: typed, use_existing: true });
+    }
+    state = r;
+    fillClient(state);
+  } catch (e) { notice(e.message); }
+};
+$("c-choose").onclick = async () => {
+  $("f-pick").replaceChildren();
+  $("f-sum").textContent = "Loading your folders…";
+  $("fmodal").hidden = false;
+  try {
+    await loadFolders();
+    renderPick($("f-pick"), state.client.exclude || []);
+    pickSummary($("f-pick"), $("f-sum"), "on this computer");
+    if (!topFolders.folders.length) $("f-sum").textContent = "Your HomeDrive has no folders yet.";
+  } catch (e) { $("f-sum").textContent = e.message; }
+};
+$("f-pick").onchange = () => pickSummary($("f-pick"), $("f-sum"), "on this computer");
+$("f-cancel").onclick = () => { $("fmodal").hidden = true; };
+$("f-save").onclick = async () => {
+  try {
+    state = await call("client/exclude", { exclude: pickedExclude($("f-pick")) });
+    $("fmodal").hidden = true;
+    fillClient(state);
+  } catch (e) { notice(e.message); }
 };
 
 // ---------------------------------------------------------------- start
@@ -502,22 +986,41 @@ async function show() {
   $("ver").textContent = "Version " + state.version;
   $("loading").hidden = true;
   if (!state.setup_done) {
-    $("wizard").hidden = false;
     $("folder").value = state.defaults.files_root;
     $("username").value = state.defaults.username;
-    goto(1);
+    if (state.embedded) {   // inside the Mac app, which has its own "connect" choice
+      view("wizard");
+      goto(1);
+    } else {
+      view("choose");
+    }
     return;
   }
-  $("wizard").hidden = true;
-  $("dash").hidden = false;
+  if (state.mode === "connect") {
+    if (state.client.needs_folder) {
+      view("connect");
+      cgoto(2);
+      return;
+    }
+    view("cdash");
+    fillClient(state);
+    fillSettings(state);
+    return;
+  }
+  view("dash");
   fillDash(state);
+  fillSettings(state);
 }
 
 show();
 setInterval(async () => {
-  if ($("dash").hidden) return;
-  try { state = await call("state"); fillDash(state); } catch (_) {}
-}, 3000);
+  if ($("dash").hidden && $("cdash").hidden) return;
+  try {
+    state = await call("state");
+    if (!$("dash").hidden) fillDash(state); else fillClient(state);
+    fillSettings(state);
+  } catch (_) {}
+}, 2000);
 document.querySelectorAll("input").forEach((el) => el.addEventListener("keydown", (e) => {
   if (e.key !== "Enter") return;
   if (el.id === "modal-input") return;

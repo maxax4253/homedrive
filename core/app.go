@@ -54,12 +54,18 @@ const (
 
 // AppSettings are the choices made in the setup wizard.
 type AppSettings struct {
-	FilesRoot     string `json:"files_root"`
-	Username      string `json:"username"`
-	Tailscale     bool   `json:"tailscale"`
-	TailscaleName string `json:"tailscale_name"`
-	Funnel        bool   `json:"funnel"`
+	// "" (keep the files on this computer) or modeConnect (sync a folder with
+	// a HomeDrive elsewhere, see client_app.go).
+	Mode          string          `json:"mode,omitempty"`
+	FilesRoot     string          `json:"files_root,omitempty"`
+	Username      string          `json:"username,omitempty"`
+	Tailscale     bool            `json:"tailscale,omitempty"`
+	TailscaleName string          `json:"tailscale_name,omitempty"`
+	Funnel        bool            `json:"funnel,omitempty"`
+	Client        *ClientSettings `json:"client,omitempty"`
 }
+
+const modeConnect = "connect"
 
 type App struct {
 	ticketMu    sync.Mutex
@@ -73,6 +79,12 @@ type App struct {
 	settings atomic.Pointer[AppSettings]
 	drive    atomic.Pointer[Server]
 	handler  atomic.Value // http.Handler of the running drive
+
+	// Connected to a HomeDrive elsewhere (client_app.go).
+	syncer       atomic.Pointer[Syncer]
+	clientRemote atomic.Pointer[Remote]
+	clientMu     sync.Mutex
+	clientStop   func()
 
 	mu         sync.Mutex // one setup at a time
 	setupTries int
@@ -286,7 +298,7 @@ func (a *App) Handler() http.Handler {
 		return map[string]any{"autostart": autostartOn()}, nil
 	})))
 	mux.HandleFunc("POST /app/api/open-folder", a.only(a.api(func(r *http.Request) (any, error) {
-		if s := a.settings.Load(); s != nil {
+		if s := a.settings.Load(); s != nil && s.FilesRoot != "" {
 			return nil, openInSystem(s.FilesRoot)
 		}
 		return nil, nil
@@ -402,6 +414,7 @@ func (a *App) Handler() http.Handler {
 		}
 		return a.updates.info(), nil
 	})))
+	a.clientRoutes(mux)
 	mux.HandleFunc("/app/", func(w http.ResponseWriter, r *http.Request) { http.NotFound(w, r) })
 
 	// Everything else is the drive itself (the same API the apps use, still
@@ -501,7 +514,13 @@ func (a *App) state() map[string]any {
 		"tailscale_built_in": tailscaleBuilt, "data_dir": a.dataDir, "local_address": "http://" + a.listen}
 	s := a.settings.Load()
 	if s == nil {
-		out["defaults"] = map[string]string{"files_root": defaultFilesRoot(), "username": defaultUsername()}
+		out["defaults"] = map[string]string{"files_root": defaultFilesRoot(), "username": defaultUsername(),
+			"sync_folder": defaultSyncFolder()}
+		return out
+	}
+	out["mode"] = s.Mode
+	if s.Mode == modeConnect {
+		a.clientState(out, s)
 		return out
 	}
 	out["files_root"], out["username"], out["tailscale"] = s.FilesRoot, s.Username, s.Tailscale
@@ -600,7 +619,7 @@ func (a *App) changeFolder(r *http.Request) (any, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	s := a.settings.Load()
-	if s == nil {
+	if s == nil || s.Mode == modeConnect {
 		return nil, fail(409, "Finish setting up first.")
 	}
 	var body struct {
@@ -750,7 +769,11 @@ func runApp(args []string) {
 	_ = writeAtomic(filepath.Join(a.dataDir, appURLFile), []byte(a.OpenURL()+"\n"), 0o600)
 
 	if a.SetupDone() {
-		if err := a.startDrive(); err != nil {
+		start := a.startDrive
+		if a.clientMode() {
+			start = a.startClient
+		}
+		if err := start(); err != nil {
 			log.Printf("couldn't start: %v", err)
 		}
 	}
@@ -766,6 +789,7 @@ func runApp(args []string) {
 
 	quit := func() {
 		stop()
+		a.stopClient() // lets the sync step in progress finish and saves where it got to
 		sctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		_ = hs.Shutdown(sctx)

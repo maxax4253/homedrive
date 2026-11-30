@@ -301,8 +301,10 @@ func (srv *Server) Routes(mux *http.ServeMux) {
 	admin := func(h handler) http.HandlerFunc { return srv.authed(true, h) }
 
 	mux.HandleFunc("GET /api/health", srv.open(func(w http.ResponseWriter, r *http.Request) (any, error) {
-		return map[string]any{"ok": true, "name": "HomeDrive", "version": Version, "pairing": srv.cfg.RequirePairing}, nil
+		return map[string]any{"ok": true, "name": "HomeDrive", "version": Version, "pairing": srv.cfg.RequirePairing,
+			"sync": true}, nil
 	}))
+	srv.syncRoutes(mux)
 	srv.pairingRoutes(mux)
 	srv.tailnetRoutes(mux)
 	mux.HandleFunc("POST /api/login", srv.open(srv.loginHandler))
@@ -584,6 +586,9 @@ func serveFile(w http.ResponseWriter, r *http.Request, p, name string, extra map
 	for k, v := range extra {
 		w.Header().Set(k, v)
 	}
+	// The exact modified time of what's being sent, so a sync client can tell
+	// later whether the file changed.
+	w.Header().Set("X-HomeDrive-Modified", strconv.FormatFloat(fileTime(info), 'g', -1, 64))
 	w.Header().Set("Content-Type", mimeFor(name))
 	w.Header().Set("Content-Disposition", attachment(name))
 	http.ServeContent(w, r, "", info.ModTime(), f)
@@ -967,9 +972,27 @@ func (srv *Server) move(w http.ResponseWriter, r *http.Request, s *session) (any
 }
 
 func (srv *Server) delete(w http.ResponseWriter, r *http.Request, s *session) (any, error) {
-	var body struct{ Path string }
+	var body struct {
+		Path string
+		// Only if the file is still the one the client saw (sync uses this, so a
+		// file someone else just edited isn't thrown away by an old decision).
+		IfModified *float64 `json:"if_modified"`
+	}
 	if err := decode(r, &body); err != nil {
 		return nil, err
+	}
+	if body.IfModified != nil {
+		p, err := s.space.Resolve(body.Path)
+		if err != nil {
+			return nil, err
+		}
+		info, err := os.Stat(p)
+		if err != nil {
+			return nil, fail(404, "Not found")
+		}
+		if !info.IsDir() && abs(fileTime(info)-*body.IfModified) > 0.01 {
+			return nil, fail(409, "This file changed on the server since you last saw it")
+		}
 	}
 	if err := trashItem(s.space, body.Path); err != nil {
 		return nil, notFound(err, "Not found")

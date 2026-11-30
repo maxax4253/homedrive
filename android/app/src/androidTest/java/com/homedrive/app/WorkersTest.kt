@@ -52,7 +52,7 @@ class WorkersTest {
     @Test
     fun uploadWorkerUploadsAndCleansUp() {
         val folder = "Worker test $stamp"
-        val dir = File(context.cacheDir, "share/" + UUID.randomUUID()).apply { mkdirs() }
+        val dir = File(Uploads.copiesDir(context), UUID.randomUUID().toString()).apply { mkdirs() }
         val file = File(dir, "hello ✓.txt").apply { writeText("hello from the emulator\n".repeat(1000)) }
         val size = file.length()
         val worker = TestListenableWorkerBuilder<UploadWorker>(context)
@@ -73,7 +73,7 @@ class WorkersTest {
 
     @Test
     fun uploadWorkerGivesUpOnAMissingFile() {
-        val missing = File(context.cacheDir, "share/" + UUID.randomUUID() + "/gone.txt")
+        val missing = File(Uploads.copiesDir(context), UUID.randomUUID().toString() + "/gone.txt")
         val worker = TestListenableWorkerBuilder<UploadWorker>(context)
             .setInputData(workDataOf("uri" to Uri.fromFile(missing).toString(), "name" to "gone.txt", "size" to 10L, "folder" to ""))
             .setRunAttemptCount(8)

@@ -68,9 +68,16 @@ object Uploads {
         false
     }
 
+    /**
+     * Where copies wait for their upload: the app's own storage, which (unlike
+     * its cache) Android never clears, so an upload waiting for a connection
+     * still has its file days later. Each copy is deleted when its upload is over.
+     */
+    fun copiesDir(context: Context): File = File(context.noBackupFilesDir, "pending-uploads")
+
     /** Copies something shared to us into the app's own space (access to it ends when the share screen closes). */
-    fun copyToCache(context: Context, item: Item): Item {
-        val dir = File(context.cacheDir, "share/" + UUID.randomUUID())
+    fun copyForUpload(context: Context, item: Item): Item {
+        val dir = File(copiesDir(context), UUID.randomUUID().toString())
         dir.mkdirs()
         val f = File(dir, item.name)
         val input = context.contentResolver.openInputStream(item.uri) ?: throw IOException("Couldn't read “${item.name}”")
@@ -91,11 +98,11 @@ object Uploads {
         }
     }
 
-    /** Deletes a copy made by copyToCache (and nothing else). */
+    /** Deletes a copy made by copyForUpload (and nothing else). */
     fun deleteCopy(context: Context, uri: Uri) {
         if (uri.scheme != "file") return
         val dir = File(uri.path ?: return).parentFile ?: return
-        val base = File(context.cacheDir, "share").canonicalPath + File.separator
+        val base = copiesDir(context).canonicalPath + File.separator
         if (dir.canonicalPath.startsWith(base)) dir.deleteRecursively()
     }
 
@@ -151,7 +158,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             var source = uri
             if (size < 0) {
                 // The app that shared it won't say how big it is: copy it to know.
-                val copy = Uploads.copyToCache(context, Uploads.Item(uri, name, size))
+                val copy = Uploads.copyForUpload(context, Uploads.Item(uri, name, size))
                 temp = File(copy.uri.path!!)
                 source = copy.uri
                 size = copy.size

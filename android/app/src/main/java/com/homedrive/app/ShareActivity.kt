@@ -84,10 +84,10 @@ data class Shared(val uris: List<Uri>, val text: String?) {
         val ready = ArrayList<Uploads.Item>()
         for ((i, item) in items.withIndex()) {
             progress(i)
-            ready.add(Uploads.copyToCache(context, item))
+            ready.add(Uploads.copyForUpload(context, item))
         }
         if (text != null) {
-            val dir = File(context.cacheDir, "share/" + UUID.randomUUID())
+            val dir = File(Uploads.copiesDir(context), UUID.randomUUID().toString())
             dir.mkdirs()
             val name = "Note " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm")) + ".txt"
             val f = File(dir, name)

@@ -153,7 +153,8 @@ suspend fun signOutHere(context: Context) {
         session.backupError = null
         PhotoBackup.stop(context)
         WorkManager.getInstance(context).cancelAllWorkByTag(Uploads.TAG)
-        for (dir in listOf("open", "thumbs", "share")) File(context.cacheDir, dir).deleteRecursively()
+        for (dir in listOf("open", "thumbs")) File(context.cacheDir, dir).deleteRecursively()
+        Uploads.copiesDir(context).deleteRecursively()
     }
     session.signOut()
 }

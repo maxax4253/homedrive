@@ -561,7 +561,7 @@ fun FilesTab(path: String, onPath: (String) -> Unit, snackbar: SnackbarHostState
                 try {
                     val item = withContext(Dispatchers.IO) {
                         val described = Uploads.describe(context, u)
-                        if (Uploads.keepAccess(context, u)) described else Uploads.copyToCache(context, described)
+                        if (Uploads.keepAccess(context, u)) described else Uploads.copyForUpload(context, described)
                     }
                     Uploads.enqueue(context, item, path)
                     queued++

@@ -57,12 +57,15 @@ object OpenFiles {
         out.use { api.download(e.path, it) { n -> progress(if (e.size > 0) n.toFloat() / e.size else 0f) } }
     }
 
-    /** Opened copies are only kept for a day. */
+    /**
+     * Opened copies are kept for a day. Copies waiting for an upload are deleted
+     * when it's over; any left after two weeks belonged to an upload that's gone.
+     */
     fun cleanOld(context: Context) {
-        val dirs = listOf(File(context.cacheDir, "open"), File(context.cacheDir, "share"))
-        val old = System.currentTimeMillis() - 24 * 3600_000L
-        for (base in dirs) {
-            base.listFiles()?.forEach { d -> if (d.lastModified() < old) d.deleteRecursively() }
+        val now = System.currentTimeMillis()
+        val day = 24 * 3600_000L
+        for ((base, keep) in listOf(File(context.cacheDir, "open") to day, Uploads.copiesDir(context) to 14 * day)) {
+            base.listFiles()?.forEach { d -> if (d.lastModified() < now - keep) d.deleteRecursively() }
         }
     }
 }

@@ -104,7 +104,7 @@ fun ShareScreen(shared: Shared, onOpenApp: () -> Unit, onDone: (Int) -> Unit) {
 
     val folders by produceState<Loaded<List<Entry>>>(Loaded.Loading, path, reloadKey) {
         value = Loaded.Loading
-        value = try {
+        val result: Loaded<List<Entry>> = try {
             Loaded.Ready(homedrive(context) { api -> api.list(path).filter { it.isDir } })
         } catch (e: Exception) {
             if (e is ApiException && e.status == 404 && path.isNotEmpty()) {
@@ -114,6 +114,7 @@ fun ShareScreen(shared: Shared, onOpenApp: () -> Unit, onDone: (Int) -> Unit) {
                 Loaded.Failed(friendlyError(e))
             }
         }
+        value = result
     }
 
     BackHandler(enabled = path.isNotEmpty() && !saving) { path = parentOf(path) }

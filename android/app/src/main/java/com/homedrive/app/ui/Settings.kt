@@ -191,11 +191,12 @@ fun SettingsTab(snackbar: SnackbarHostState, onTrash: () -> Unit) {
     val scope = rememberCoroutineScope()
 
     val me by produceState<Me?>(null) {
-        value = try {
+        val result = try {
             homedrive(context) { it.me() }
         } catch (e: Exception) {
             null
         }
+        value = result
     }
 
     // Photo backup
@@ -569,7 +570,7 @@ fun TrashScreen(onBack: () -> Unit, snackbar: SnackbarHostState) {
     var restoring by remember { mutableStateOf<String?>(null) }
     BackHandler(onBack = onBack)
     val state by produceState<Loaded<Pair<List<TrashItem>, Int>>>(Loaded.Loading, reloadKey) {
-        value = try {
+        val result: Loaded<Pair<List<TrashItem>, Int>> = try {
             val items = homedrive(context) { it.trash() }
             val days = try {
                 homedrive(context) { it.me().cleanupDays }
@@ -580,6 +581,7 @@ fun TrashScreen(onBack: () -> Unit, snackbar: SnackbarHostState) {
         } catch (e: Exception) {
             Loaded.Failed(friendlyError(e))
         }
+        value = result
         refreshing = false
     }
     Scaffold(

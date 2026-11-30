@@ -67,6 +67,9 @@ android {
     lint {
         abortOnError = true
         checkReleaseBuilds = true
+        // Every finding in the build log (not just the first).
+        textReport = true
+        textOutput = file("stdout")
         disable += setOf("MissingTranslation", "GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
     }
 }

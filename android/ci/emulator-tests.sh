@@ -17,4 +17,22 @@ gradle -p android :app:connectedDebugAndroidTest --stacktrace \
   -Pandroid.testInstrumentationRunnerArguments.server=http://10.0.2.2:8095 \
   -Pandroid.testInstrumentationRunnerArguments.codes="$codes" || status=$?
 adb logcat -d > android/app/build/emulator-logcat.txt 2>/dev/null || true
+if [ "$status" != 0 ]; then
+  # Reports can't always be downloaded, so the failures go in the log too.
+  echo "::group::Failed tests, in full"
+  for f in android/app/build/outputs/androidTest-results/connected/debug/*.xml android/app/build/outputs/androidTest-results/connected/*.xml; do
+    [ -f "$f" ] && python3 - "$f" <<'PY'
+import sys, xml.etree.ElementTree as ET
+for case in ET.parse(sys.argv[1]).getroot().iter("testcase"):
+    for f in case.findall("failure") + case.findall("error"):
+        print("=" * 80)
+        print(case.get("classname"), case.get("name"))
+        print((f.text or f.get("message") or "")[:12000])
+PY
+  done
+  echo "::endgroup::"
+  echo "::group::App log"
+  grep -E 'HomeDrive|homedrive|AndroidRuntime|WM-' android/app/build/emulator-logcat.txt | tail -300 || true
+  echo "::endgroup::"
+fi
 exit $status

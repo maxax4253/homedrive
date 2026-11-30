@@ -49,9 +49,10 @@ class WorkersTest {
         val folder = "Worker test $stamp"
         val dir = File(context.cacheDir, "share/" + UUID.randomUUID()).apply { mkdirs() }
         val file = File(dir, "hello ✓.txt").apply { writeText("hello from the emulator\n".repeat(1000)) }
+        val size = file.length()
         val worker = TestListenableWorkerBuilder<UploadWorker>(context)
             .setInputData(
-                workDataOf("uri" to Uri.fromFile(file).toString(), "name" to file.name, "size" to file.length(), "folder" to folder),
+                workDataOf("uri" to Uri.fromFile(file).toString(), "name" to file.name, "size" to size, "folder" to folder),
             )
             .build()
         val result = runBlocking { worker.doWork() }
@@ -60,7 +61,7 @@ class WorkersTest {
         val api = TestHomeDrive.api(context)
         val listed = api.list(folder)
         assertEquals(listOf("hello ✓.txt"), listed.map { it.name })
-        assertEquals(file.length(), listed[0].size)
+        assertEquals(size, listed[0].size)
         assertFalse("the temporary copy is deleted", dir.exists())
         api.delete(folder)
     }

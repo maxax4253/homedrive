@@ -261,9 +261,9 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                                 val saved = api.upload(folder, item.name, size, input)
                                 there[saved.path.substringAfterLast('/')] = saved.size
                             }
+                            session.backupCount = session.backupCount + 1
                         }
                     }
-                    session.backupCount = session.backupCount + 1
                 }
                 // Done with this one: the backup carries on from here next time.
                 session.backupPlace = BackupRules.Place(item.dateAddedSec, item.id).encode()

@@ -25,6 +25,9 @@ permissions:
 
 env:
   GRADLE_VERSION: "8.11.1"
+  # The app's signing certificate (public: it's in every APK). Releases signed
+  # with anything else are refused, so a phone can always update.
+  RELEASE_CERT_SHA256: d126e2488208fd0014df2d6efd006b7f419bc10105b182504541436400f6ebeb
 
 jobs:
   version:
@@ -99,13 +102,18 @@ jobs:
       - name: Package
         env:
           V: ${{ needs.version.outputs.version }}
+          PUBLISH: ${{ needs.version.outputs.publish }}
         run: |
           mkdir -p dist
           cp android/app/build/outputs/apk/release/app-release.apk dist/HomeDrive.apk
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$tools/apksigner" verify --print-certs dist/HomeDrive.apk | grep -v '^WARNING'
+          "$tools/apksigner" verify --print-certs dist/HomeDrive.apk | grep -v '^WARNING' | tee "$RUNNER_TEMP/certs.txt"
           "$tools/aapt2" dump badging dist/HomeDrive.apk | head -3
           "$tools/aapt2" dump badging dist/HomeDrive.apk | grep -q "versionName='$V'"
+          if [ "$PUBLISH" = true ] && ! grep -qi "SHA-256 digest: $RELEASE_CERT_SHA256" "$RUNNER_TEMP/certs.txt"; then
+            echo "::error::This APK isn't signed with HomeDrive's release key, so phones couldn't update to it."
+            exit 1
+          fi
           ls -l dist
       - uses: actions/upload-artifact@v7
         with:

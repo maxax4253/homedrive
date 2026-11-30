@@ -181,14 +181,18 @@ fun EntryIcon(e: Entry, size: Int = 40, thumb: Boolean = true) {
     val px = with(LocalDensity.current) { size.dp.roundToPx() }
     val thumbSize = if (px <= 128) 128 else 256
     val wantThumb = thumb && Thumbs.canHave(e)
-    val bitmap by produceState(initialValue = if (wantThumb) Thumbs.cached(e, thumbSize) else null, e.path, e.modified) {
-        if (wantThumb && value == null) {
-            value = try {
+    val bitmap by produceState(initialValue = if (wantThumb) Thumbs.cached(e, thumbSize) else null, e.path, e.modified, wantThumb) {
+        val shown = value
+        val loaded = when {
+            !wantThumb -> null
+            shown != null -> shown
+            else -> try {
                 Thumbs.load(context, context.session.api(), e, thumbSize)
             } catch (ex: Exception) {
                 null
             }
         }
+        value = loaded
     }
     Box(
         modifier = Modifier
@@ -528,15 +532,16 @@ fun FilesTab(path: String, onPath: (String) -> Unit, snackbar: SnackbarHostState
     // What's shown is for one folder (or search); pulling to refresh keeps it on screen while it reloads.
     val listKey = path + "\u0000" + submitted
     val loaded by produceState<Pair<String, Loaded<List<Entry>>>>(listKey to Loaded.Loading, listKey, reloadKey) {
-        if (value.first != listKey) value = listKey to Loaded.Loading
         val key = listKey
-        value = key to try {
+        if (value.first != key) value = key to Loaded.Loading
+        val result: Loaded<List<Entry>> = try {
             Loaded.Ready(
                 if (submitted.isNotEmpty()) homedrive(context) { it.search(submitted) } else homedrive(context) { it.list(path) },
             )
         } catch (e: Exception) {
             Loaded.Failed(friendlyError(e))
         }
+        value = key to result
         refreshing = false
     }
     val state = loaded.second
@@ -768,11 +773,12 @@ fun ListTab(title: String, starred: Boolean, snackbar: SnackbarHostState, onOpen
     var refreshing by remember { mutableStateOf(false) }
     val actions = remember { EntryActions(context, scope, snackbar) { reloadKey++ } }
     val state by produceState<Loaded<List<Entry>>>(Loaded.Loading, reloadKey) {
-        value = try {
+        val result: Loaded<List<Entry>> = try {
             Loaded.Ready(if (starred) homedrive(context) { it.starred() } else homedrive(context) { it.recent() })
         } catch (e: Exception) {
             Loaded.Failed(friendlyError(e))
         }
+        value = result
         refreshing = false
     }
     Scaffold(

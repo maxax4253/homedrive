@@ -7,12 +7,14 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
@@ -45,11 +47,41 @@ class AppUiTest {
         onNodeWithTag(tag).performTextInput(text)
     }
 
+    /** What's on screen, for the failure message (the test report is all CI shows). */
+    private fun screen(): String = try {
+        compose.onAllNodes(isRoot()).fetchSemanticsNodes().joinToString("\n---\n") { root ->
+            buildString {
+                fun walk(n: androidx.compose.ui.semantics.SemanticsNode, depth: Int) {
+                    val texts = n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString { it.text }
+                    val tag = n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)
+                    val desc = n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)?.joinToString()
+                    val edit = n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.EditableText)?.text
+                    val line = listOfNotNull(tag?.let { "#$it" }, texts?.let { "\"$it\"" }, edit?.let { "edit=\"$it\"" }, desc?.let { "($it)" })
+                    if (line.isNotEmpty()) append("  ".repeat(depth)).append(line.joinToString(" ")).append('\n')
+                    n.children.forEach { walk(it, depth + 1) }
+                }
+                walk(root, 0)
+            }
+        }
+    } catch (e: Throwable) {
+        "(couldn't read the screen: $e)"
+    }
+
     @Test
     fun signInThenFilesTrashDevicesAndSignOut() {
         runBlocking { signOutHere(context) }
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
+            steps()
+        } catch (t: Throwable) {
+            throw AssertionError("${t.message}\n\nOn screen:\n${screen()}", t)
+        } finally {
+            scenario.close()
+        }
+    }
+
+    private fun steps() {
+        run {
             val folder = "UI test ${System.currentTimeMillis()}"
             val code = TestHomeDrive.nextCode()
 
@@ -59,12 +91,12 @@ class AppUiTest {
             compose.type("name", TestHomeDrive.USER)
             compose.type("password", "not the password")
             compose.type("code", code)
-            compose.onNodeWithTag("signin").performClick()
+            compose.onNodeWithTag("signin").performScrollTo().performClick()
             compose.waitForText("That name or password isn't right.")
 
             // The right one signs in.
             compose.type("password", TestHomeDrive.PASSWORD)
-            compose.onNodeWithTag("signin").performClick()
+            compose.onNodeWithTag("signin").performScrollTo().performClick()
             compose.waitForText("My files")
 
             // New folder.
@@ -137,8 +169,6 @@ class AppUiTest {
             compose.waitForTag("signin")
             compose.waitForTag("code")
             assertTrue(!context.session.signedIn)
-        } finally {
-            scenario.close()
         }
     }
 }

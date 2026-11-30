@@ -38,10 +38,12 @@ class AuthUiTest {
 
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
-            compose.waitUntilAtLeastOneExists(hasText("This phone was removed from your HomeDrive", substring = true), 20_000)
-            compose.waitUntilAtLeastOneExists(hasTestTag("code"), 5_000) // a new pairing code is needed
-            assertTrue(!session.signedIn)
-            assertEquals("", session.deviceKey)
+            TestHomeDrive.showingScreenOnFailure(compose) {
+                compose.waitUntilAtLeastOneExists(hasText("This phone was removed from your HomeDrive", substring = true), 20_000)
+                compose.waitUntilAtLeastOneExists(hasTestTag("code"), 5_000) // a new pairing code is needed
+                assertTrue(!session.signedIn)
+                assertEquals("", session.deviceKey)
+            }
         } finally {
             scenario.close()
         }
@@ -57,6 +59,15 @@ class AuthUiTest {
 
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
+            TestHomeDrive.showingScreenOnFailure(compose) { expiredSteps() }
+        } finally {
+            scenario.close()
+        }
+    }
+
+    private fun expiredSteps() {
+        val session = context.session
+        run {
             compose.waitUntilAtLeastOneExists(hasText("Your sign-in ran out", substring = true), 20_000)
             assertTrue("no pairing code asked for", compose.onAllNodes(hasTestTag("code")).fetchSemanticsNodes().isEmpty())
             compose.onNodeWithTag("password").performTextClearance()
@@ -65,8 +76,6 @@ class AuthUiTest {
             compose.waitUntilAtLeastOneExists(hasText("My files"), 20_000)
             assertTrue(session.signedIn)
             assertEquals(TestHomeDrive.USER, TestHomeDrive.api(context).me().username)
-        } finally {
-            scenario.close()
         }
     }
 }

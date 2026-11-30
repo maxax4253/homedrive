@@ -65,6 +65,15 @@ class ShareAndBackupUiTest {
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         val scenario = ActivityScenario.launch<ShareActivity>(intent)
         try {
+            TestHomeDrive.showingScreenOnFailure(compose) { shareSteps(folder, name, size) }
+        } finally {
+            scenario.close()
+            TestHomeDrive.api(context).delete(folder)
+        }
+    }
+
+    private fun shareSteps(folder: String, name: String, size: Long) {
+        run {
             // It opens in the folder used last time; go into a folder inside it, and save there.
             compose.waitUntilAtLeastOneExists(hasTestTag("folder:Inside"), 20_000)
             compose.onNodeWithTag("folder:Inside").performClick()
@@ -79,9 +88,6 @@ class ShareAndBackupUiTest {
             assertEquals(listOf(name), listed.map { it.name })
             assertEquals(size, listed[0].size)
             assertEquals("$folder/Inside", context.session.shareFolder) // remembered for next time
-        } finally {
-            scenario.close()
-            TestHomeDrive.api(context).delete(folder)
         }
     }
 
@@ -96,6 +102,15 @@ class ShareAndBackupUiTest {
 
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
+            TestHomeDrive.showingScreenOnFailure(compose) { backupSteps(name, size) }
+        } finally {
+            scenario.close()
+        }
+    }
+
+    private fun backupSteps(name: String, size: Long) {
+        val session = context.session
+        run {
             compose.waitUntilAtLeastOneExists(hasTestTag("tab-settings"), 20_000)
             compose.onNodeWithTag("tab-settings").performClick()
             compose.waitUntilAtLeastOneExists(hasTestTag("settings"), 10_000)
@@ -116,8 +131,6 @@ class ShareAndBackupUiTest {
             compose.onNodeWithTag("backup-switch").performClick()
             assertFalse(session.backupOn)
             api.delete(found.path)
-        } finally {
-            scenario.close()
         }
     }
 }

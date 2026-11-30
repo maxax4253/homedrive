@@ -7,6 +7,11 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.homedrive.app.core.Api
 import java.io.ByteArrayOutputStream
@@ -87,6 +92,33 @@ object TestHomeDrive {
             check(c.moveToFirst())
             return c.getLong(0) to c.getLong(1)
         }
+    }
+
+    /** What's on screen, for failure messages (the test report is all CI shows). */
+    fun describeScreen(compose: ComposeTestRule): String = try {
+        compose.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().joinToString("\n---\n") { root ->
+            buildString {
+                fun walk(n: SemanticsNode, depth: Int) {
+                    val texts = n.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }
+                    val tag = n.config.getOrNull(SemanticsProperties.TestTag)
+                    val desc = n.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
+                    val edit = n.config.getOrNull(SemanticsProperties.EditableText)?.text
+                    val line = listOfNotNull(tag?.let { "#$it" }, texts?.let { "\"$it\"" }, edit?.let { "edit=\"$it\"" }, desc?.let { "($it)" })
+                    if (line.isNotEmpty()) append("  ".repeat(depth)).append(line.joinToString(" ")).append('\n')
+                    n.children.forEach { walk(it, depth + 1) }
+                }
+                walk(root, 0)
+            }
+        }
+    } catch (e: Throwable) {
+        "(couldn't read the screen: $e)"
+    }
+
+    /** Runs a UI test's steps; if one fails, the message also says what was on screen. */
+    fun <T> showingScreenOnFailure(compose: ComposeTestRule, steps: () -> T): T = try {
+        steps()
+    } catch (t: Throwable) {
+        throw AssertionError("${t.message}\n\nOn screen:\n${describeScreen(compose)}", t)
     }
 
     fun waitFor(what: String, timeoutMs: Long = 60_000, condition: () -> Boolean) {

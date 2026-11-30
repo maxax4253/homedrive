@@ -1,16 +1,12 @@
 package com.homedrive.app
 
 import android.content.Context
-import androidx.compose.ui.semantics.SemanticsNode
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -51,34 +47,12 @@ class AppUiTest {
         onNodeWithTag(tag).performTextInput(text)
     }
 
-    /** What's on screen, for the failure message (the test report is all CI shows). */
-    private fun screen(): String = try {
-        compose.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().joinToString("\n---\n") { root ->
-            buildString {
-                fun walk(n: SemanticsNode, depth: Int) {
-                    val texts = n.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }
-                    val tag = n.config.getOrNull(SemanticsProperties.TestTag)
-                    val desc = n.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
-                    val edit = n.config.getOrNull(SemanticsProperties.EditableText)?.text
-                    val line = listOfNotNull(tag?.let { "#$it" }, texts?.let { "\"$it\"" }, edit?.let { "edit=\"$it\"" }, desc?.let { "($it)" })
-                    if (line.isNotEmpty()) append("  ".repeat(depth)).append(line.joinToString(" ")).append('\n')
-                    n.children.forEach { walk(it, depth + 1) }
-                }
-                walk(root, 0)
-            }
-        }
-    } catch (e: Throwable) {
-        "(couldn't read the screen: $e)"
-    }
-
     @Test
     fun signInThenFilesTrashDevicesAndSignOut() {
         runBlocking { signOutHere(context) }
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
-            steps()
-        } catch (t: Throwable) {
-            throw AssertionError("${t.message}\n\nOn screen:\n${screen()}", t)
+            TestHomeDrive.showingScreenOnFailure(compose) { steps() }
         } finally {
             scenario.close()
         }

@@ -43,7 +43,8 @@ PY
   done
   echo "::endgroup::"
   echo "::group::App log"
-  grep -E 'HomeDrive|homedrive|AndroidRuntime|WM-' android/app/build/emulator-logcat.txt | grep -v 'AppsFilter' | tail -200 || true
+  grep -E 'TestRunner|AndroidRuntime|System.err|WM-Worker|ActivityTaskManager: (START|Displayed)|homedrive.app/' android/app/build/emulator-logcat.txt \
+    | grep -vE 'AppsFilter|ShortcutService|AiAiEcho' | tail -400 || true
   echo "::endgroup::"
 fi
 exit $status

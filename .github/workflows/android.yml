@@ -137,6 +137,12 @@ jobs:
     needs: [version, build]
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    name: emulator (Android API ${{ matrix.api }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # 10 (oldest with today's photo library), 14, and 15 (what the app targets).
+        api: [29, 34, 35]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -165,13 +171,13 @@ jobs:
             -admin max -listen 127.0.0.1:8095 -min-free-gb 0.1 > "$RUNNER_TEMP/hd/server.log" 2>&1 &
           for _ in $(seq 1 100); do curl -fsS http://127.0.0.1:8095/api/health && exit 0; sleep 0.2; done
           cat "$RUNNER_TEMP/hd/server.log"; exit 1
-      - name: Test on an Android 14 emulator
+      - name: Test on the emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
           HOMEDRIVE_BIN: ${{ runner.temp }}/homedrive
           HD_DATA: ${{ runner.temp }}/hd/data
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           disable-animations: true
@@ -181,7 +187,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: android-emulator-reports
+          name: android-emulator-reports-${{ matrix.api }}
           path: |
             android/app/build/reports/
             android/app/build/outputs/androidTest-results/

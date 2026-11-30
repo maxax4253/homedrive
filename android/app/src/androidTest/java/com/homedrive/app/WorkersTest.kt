@@ -3,6 +3,7 @@ package com.homedrive.app
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.util.Base64
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
@@ -11,16 +12,20 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.workDataOf
+import com.homedrive.app.core.Api
 import com.homedrive.app.core.BackupRules
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.UUID
 
@@ -170,6 +175,36 @@ class WorkersTest {
         assertEquals(1, listed.size)
         assertTrue(listed[0].name, listed[0].name.startsWith("Note ") && listed[0].name.endsWith(".txt"))
         TestHomeDrive.api(context).delete(folder)
+    }
+
+    @Test
+    fun openingAFileDownloadsItOnceAndPicturesGetPreviews() {
+        val api = TestHomeDrive.api(context)
+        val folder = "Open test $stamp"
+        api.ensureFolder(folder)
+        val png = Base64.decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", Base64.DEFAULT,
+        )
+        api.upload(folder, "dot.png", png.size.toLong(), ByteArrayInputStream(png))
+        val entry = api.list(folder).single()
+
+        var progress = 0f
+        val file = OpenFiles.download(context, api, entry) { progress = it }
+        assertArrayEquals(png, file.readBytes())
+        assertEquals(1f, progress, 0.001f)
+        // Opening it again uses the copy already on the phone (no download: HomeDrive needn't even be reachable).
+        val unreachable = Api("http://127.0.0.1:9", api.token, api.deviceKey)
+        assertEquals(file, OpenFiles.download(context, unreachable, entry) {})
+        // Other apps get it through HomeDrive's own file sharing, never a raw path.
+        val view = OpenFiles.viewIntent(context, file, entry.mime)
+        assertEquals("content", view.data!!.scheme)
+        assertEquals(context.packageName + ".files", view.data!!.authority)
+        assertEquals("image/png", view.type)
+
+        val preview = runBlocking { Thumbs.load(context, api, entry, 128) }
+        assertNotNull(preview)
+        assertEquals(preview, Thumbs.cached(entry, 128))
+        api.delete(folder)
     }
 
     @Test

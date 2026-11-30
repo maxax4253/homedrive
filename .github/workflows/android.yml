@@ -1,0 +1,217 @@
+# Builds and tests the Android app, and publishes it as a GitHub Release that
+# people download on their phone (and that the app checks for updates).
+#
+# build-android*: build and test only (the APK is kept as an artifact).
+# release-android-v<version>: also publish that version as android-v<version>.
+#
+# Publishing needs the app's signing key in the repository's secrets:
+#   ANDROID_KEYSTORE_B64       the keystore file, base64-encoded
+#   ANDROID_KEYSTORE_PASSWORD  its password
+#   ANDROID_KEY_ALIAS          (optional) the key's alias, "homedrive" if not set
+# Every version must be signed with the same key, or phones won't update.
+name: Android app
+
+on:
+  push:
+    branches: ["build-android*", "release-android-v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish (e.g. 1.0.0). Leave empty to only build and test."
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  GRADLE_VERSION: "8.11.1"
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      code: ${{ steps.v.outputs.code }}
+      publish: ${{ steps.v.outputs.publish }}
+    steps:
+      - id: v
+        env:
+          REF: ${{ github.ref_name }}
+          INPUT: ${{ github.event.inputs.version }}
+        run: |
+          if [[ "$REF" == release-android-v* ]]; then v="${REF#release-android-v}"; publish=true
+          elif [ -n "$INPUT" ]; then v="$INPUT"; publish=true
+          else v="0.0.0-build.${GITHUB_RUN_NUMBER}"; publish=false; fi
+          if ! [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then echo "Bad version: $v"; exit 1; fi
+          # Android needs a number that grows with every version:
+          # 1.2.3 -> 1020399, 1.2.3-beta.4 -> 1020304 (test builds stay low).
+          core="${v%%-*}"; IFS=. read -r a b c <<< "$core"
+          if [[ "$v" == *-* ]]; then n=$(grep -o '[0-9]*$' <<< "${v#*-}" || true); n=$(( 10#${n:-0} )); [ "$n" -gt 98 ] && n=98
+          else n=99; fi
+          code=$(( 10#$a * 1000000 + 10#$b * 10000 + 10#$c * 100 + n ))
+          [ "$code" -ge 1 ] || code=1
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          echo "Version $v (code $code), publish: $publish"
+
+  build:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: core/go.mod
+      - name: HomeDrive server (for the tests)
+        run: cd core && go build -modfile=go.notailscale.mod -tags notailscale,notray,nowindow -o "$RUNNER_TEMP/homedrive" .
+      - name: Signing key
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEY" ]; then
+            echo "$KEY" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "Signing with the release key."
+          else
+            echo "No signing key in the secrets: this build is signed with a throwaway test key."
+          fi
+      - name: Build (and check the code)
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          V: ${{ needs.version.outputs.version }}
+          CODE: ${{ needs.version.outputs.code }}
+        run: gradle -p android :app:assembleDebug :app:assembleRelease :app:lintRelease -PappVersion="$V" -PappVersionCode="$CODE" --stacktrace
+      - name: Unit tests (with a real HomeDrive)
+        env:
+          HOMEDRIVE_BIN: ${{ runner.temp }}/homedrive
+        run: gradle -p android :app:testDebugUnitTest --stacktrace
+      - name: Package
+        env:
+          V: ${{ needs.version.outputs.version }}
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk dist/HomeDrive.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs dist/HomeDrive.apk | grep -v '^WARNING'
+          "$tools/aapt2" dump badging dist/HomeDrive.apk | head -3
+          "$tools/aapt2" dump badging dist/HomeDrive.apk | grep -q "versionName='$V'"
+          ls -l dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-apk
+          path: dist/*
+      - name: Reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-build-reports
+          path: |
+            android/app/build/reports/
+            android/app/build/test-results/
+          if-no-files-found: ignore
+
+  emulator:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: core/go.mod
+      - name: Let the emulator use the processor's virtualization
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build the app and its tests
+        run: gradle -p android :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
+      - name: Start a HomeDrive for the tests
+        run: |
+          cd core && go build -modfile=go.notailscale.mod -tags notailscale,notray,nowindow -o "$RUNNER_TEMP/homedrive" . && cd ..
+          mkdir -p "$RUNNER_TEMP/hd"
+          HOMEDRIVE_PASSWORD=longpassword1 nohup "$RUNNER_TEMP/homedrive" -files "$RUNNER_TEMP/hd/files" -data "$RUNNER_TEMP/hd/data" \
+            -admin max -listen 127.0.0.1:8095 -min-free-gb 0.1 > "$RUNNER_TEMP/hd/server.log" 2>&1 &
+          for _ in $(seq 1 100); do curl -fsS http://127.0.0.1:8095/api/health && exit 0; sleep 0.2; done
+          cat "$RUNNER_TEMP/hd/server.log"; exit 1
+      - name: Test on an Android 14 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          HOMEDRIVE_BIN: ${{ runner.temp }}/homedrive
+          HD_DATA: ${{ runner.temp }}/hd/data
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash android/ci/emulator-tests.sh
+      - name: Reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-emulator-reports
+          path: |
+            android/app/build/reports/
+            android/app/build/outputs/androidTest-results/
+            android/app/build/emulator-logcat.txt
+            ${{ runner.temp }}/hd/server.log
+          if-no-files-found: ignore
+
+  publish:
+    needs: [version, build, emulator]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: The release must be signed with the app's own key
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::Add the signing key to the repository's secrets first (see the top of this file)."
+            exit 1
+          fi
+      - uses: actions/download-artifact@v7
+        with:
+          name: android-apk
+          path: dist
+      - name: Fingerprints
+        run: cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.version.outputs.version }}
+        run: |
+          # --latest=false: "Latest release" stays the Mac app's (its updater uses it).
+          gh release create "android-v$V" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
+            --title "HomeDrive for Android $V" \
+            --notes "On your Android phone, download **HomeDrive.apk** below and open it.
+
+          - The first time, your phone asks whether your browser may install apps: allow it (Settings → Install unknown apps).
+          - If Play Protect warns about an unknown app, choose **More details → Install anyway**.
+          - Then open HomeDrive and sign in with your HomeDrive's address, your name and password, and a pairing code (get one on a device that's already signed in: Settings → Add a device).
+
+          Later versions: HomeDrive tells you in Settings when there's a new one.
+
+          SHA256SUMS has the file's fingerprint."

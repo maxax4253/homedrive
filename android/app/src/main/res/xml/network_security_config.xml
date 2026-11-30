@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HomeDrive is reached over https (its Tailscale address). The app itself only
+     allows plain http to this phone or to a home-network address (192.168…,
+     10…, the emulator's host), the same rule as the Windows and Linux app: see
+     core/Address.kt. Android can't express "home network addresses" here, so
+     that check lives in the app. -->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config
+        cleartextTrafficPermitted="true"
+        tools:ignore="InsecureBaseConfiguration">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

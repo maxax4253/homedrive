@@ -1044,7 +1044,7 @@ async function changePassword() {
   const ok = await ask({
     title: "Change password", ok: "Change",
     body: h("div", {}, h("label", {}, "Current password"), old, h("label", {}, "New password"), nw, h("label", {}, "New password again"), again,
-      h("p", { class: "hint" }, "Your other devices stay signed in.")),
+      h("p", { class: "hint" }, "Your other devices will ask for the new password (no new pairing code needed).")),
     onOk: async () => {
       if (nw.value !== again.value) throw new Error("The new passwords don't match.");
       await api("POST", "/api/me/password", { old_password: old.value, new_password: nw.value });

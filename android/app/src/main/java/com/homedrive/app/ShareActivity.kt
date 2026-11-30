@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.storage.StorageManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -77,7 +78,7 @@ data class Shared(val uris: List<Uri>, val text: String?) {
     fun saveTo(context: Context, folder: String, progress: (Int) -> Unit): Int {
         val items = uris.map { Uploads.describe(context, it) }.toMutableList()
         val need = items.sumOf { it.size.coerceAtLeast(0) }
-        if (need > 0 && need > context.cacheDir.usableSpace - 200_000_000L) {
+        if (need > 0 && need > freeSpace(context) - 200_000_000L) {
             throw IOException("There isn't enough free space on this phone to prepare the upload.")
         }
         val ready = ArrayList<Uploads.Item>()
@@ -95,5 +96,15 @@ data class Shared(val uris: List<Uri>, val text: String?) {
         }
         for (r in ready) Uploads.enqueue(context, r, folder)
         return ready.size
+    }
+
+    /** Space for the copies (counting what Android would clear from other apps' caches to make room). */
+    private fun freeSpace(context: Context): Long {
+        val storage = context.getSystemService(StorageManager::class.java) ?: return context.cacheDir.usableSpace
+        return try {
+            storage.getAllocatableBytes(storage.getUuidForPath(context.cacheDir))
+        } catch (e: IOException) {
+            context.cacheDir.usableSpace
+        }
     }
 }

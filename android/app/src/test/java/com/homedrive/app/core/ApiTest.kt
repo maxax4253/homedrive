@@ -79,7 +79,11 @@ class ApiTest {
         @BeforeClass
         @JvmStatic
         fun start() {
-            assumeTrue("set HOMEDRIVE_BIN to run these", !System.getenv("HOMEDRIVE_BIN").isNullOrEmpty())
+            if (System.getenv("HOMEDRIVE_BIN").isNullOrEmpty()) {
+                // On CI these must run, not quietly skip.
+                check(System.getenv("CI") != "true") { "HOMEDRIVE_BIN isn't set" }
+                assumeTrue("set HOMEDRIVE_BIN to run these", false)
+            }
             server = TestServer.start()
         }
 

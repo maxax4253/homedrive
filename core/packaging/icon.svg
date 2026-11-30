@@ -31,14 +31,15 @@
       <stop offset="0" stop-color="#d5d9de"/><stop offset="1" stop-color="#8f969f"/>
     </linearGradient>
   </defs>
-  <g fill="none" stroke="url(#arrow)" stroke-width="30" stroke-linecap="round" opacity=".85">
-    <path d="M143.0 392.1 A388 388 0 0 1 817.7 273.1"/>
-    <path d="M881.0 631.9 A388 388 0 0 1 147.4 644.7"/>
+  <g fill="none" stroke="url(#arrow)" stroke-width="32" stroke-linecap="round" opacity=".85">
+    <path d="M77.9 354.0 A462 462 0 0 1 855.3 202.9"/>
+    <path d="M946.1 670.0 A462 462 0 0 1 83.6 685.1"/>
   </g>
   <g fill="url(#arrow)" opacity=".85">
-    <path d="M858.0 331.1 L858.7 260.6 L792.4 305.4 Z"/>
-    <path d="M127.0 577.1 L104.6 643.9 L181.5 621.9 Z"/>
+    <path d="M906.5 266.6 L900.6 187.5 L831.2 241.7 Z"/>
+    <path d="M57.3 607.7 L35.9 684.1 L119.6 656.9 Z"/>
   </g>
+  <g transform="translate(512 500) scale(1.24) translate(-512 -494)">
   <g filter="url(#shadow)">
     <!-- base with vents -->
     <path d="M206 690 L818 690 L818 790 Q818 812 796 812 L228 812 Q206 812 206 790 Z" fill="url(#base)" stroke="#555c65" stroke-width="3"/>
@@ -82,5 +83,6 @@
     <circle cx="344" cy="198" r="11"/><circle cx="680" cy="198" r="11"/>
     <circle cx="302" cy="330" r="11"/><circle cx="778" cy="560" r="11"/>
     <circle cx="226" cy="672" r="12"/><circle cx="798" cy="672" r="12"/>
+  </g>
   </g>
 </svg>

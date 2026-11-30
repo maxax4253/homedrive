@@ -173,7 +173,8 @@ func TestSyncTreeEndpoint(t *testing.T) {
 	// Asking again with the fingerprint: nothing to download.
 	_, etag2, same, err := rm.SyncTree(context.Background(), etag)
 	if err != nil || !same || etag2 != etag {
-		t.Fatalf("second ask: %v %v", err, same)
+		again, _, _, _ := rm.SyncTree(context.Background(), "")
+		t.Fatalf("second ask: %v %v\nfirst:  %+v\nsecond: %+v", err, same, tree.Entries, again.Entries)
 	}
 	mustWrite(t, filepath.Join(files, "c.txt"), "new")
 	if _, _, same, _ := rm.SyncTree(context.Background(), etag); same {
@@ -391,7 +392,8 @@ func TestSyncEditsBothWays(t *testing.T) {
 		t.Fatalf("edits didn't sync: %q %q", readOr(e.server("a.txt")), readOr(e.local("b.txt")))
 	}
 	// The old server copy of a.txt is in version history.
-	if vs := e.srv.versions.List(e.srv.versionKey(e.server("a.txt"))); len(vs) != 1 {
+	real, _ := e.srv.spaceFor("max", true, false).Resolve("a.txt")
+	if vs := e.srv.versions.List(e.srv.versionKey(real)); len(vs) != 1 {
 		t.Fatalf("version history: %v", vs)
 	}
 	c := e.sy.Counts()

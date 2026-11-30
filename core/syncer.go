@@ -420,8 +420,8 @@ func scanLocal(root string, skipTop func(string) bool) localScan {
 			sc.dirs[rel] = true
 			_, _ = io.WriteString(h, "d"+rel+"\x00")
 		case d.Type().IsRegular():
-			info, err := d.Info()
-			if err != nil {
+			info, err := entryInfo(p, d)
+			if err != nil || !info.Mode().IsRegular() {
 				return nil
 			}
 			lf := localFile{ModNanos: info.ModTime().UnixNano(), Size: info.Size()}

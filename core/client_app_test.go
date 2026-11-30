@@ -112,14 +112,9 @@ func TestConnectModeEndToEnd(t *testing.T) {
 	}
 
 	// This computer gets removed on the server: sync stops and asks to sign in again.
-	var me *Device
-	for _, d := range srv.devices.List("max") {
-		if d.Name == deviceNameHere() {
-			me = d
-		}
-	}
-	if me == nil {
-		t.Fatal("device not found by name")
+	me := srv.devices.Get(a.settings.Load().Client.DeviceID)
+	if me == nil || me.Name != cleanDeviceName(deviceNameHere()) {
+		t.Fatalf("this computer's device: %+v", me)
 	}
 	srv.devices.Remove(me.ID)
 	c.req("POST", "/app/api/client/sync-now", map[string]string{}, nil)
@@ -153,10 +148,8 @@ func TestConnectModeEndToEnd(t *testing.T) {
 			t.Errorf("%s left behind", f)
 		}
 	}
-	for _, d := range srv.devices.List("max") {
-		if d.Name == deviceNameHere() {
-			t.Fatal("device still on the server after signing out")
-		}
+	if len(srv.devices.List("max")) != 0 {
+		t.Fatal("device still on the server after signing out")
 	}
 	if _, err := os.Stat(filepath.Join(srv.cfg.FilesRoot, "Docs", "hello.txt")); err != nil {
 		t.Fatal("signing out touched the server")

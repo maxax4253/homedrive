@@ -20,10 +20,21 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
 )
+
+// entryInfo: a file's size and modified time while walking a folder. On
+// Windows the folder listing can lag behind a file's real times (they're
+// updated lazily), so the file itself is asked, as everywhere else.
+func entryInfo(p string, d fs.DirEntry) (fs.FileInfo, error) {
+	if runtime.GOOS == "windows" {
+		return os.Lstat(p)
+	}
+	return d.Info()
+}
 
 // syncEntry is one file or folder in the sync tree.
 type syncEntry struct {
@@ -47,9 +58,7 @@ func syncTree(s *Space) (entries []syncEntry, unreadable []string) {
 					return filepath.SkipDir
 				}
 				if s.mapped && base == s.Shared {
-					if info, err := os.Stat(base); err == nil {
-						entries = append(entries, syncEntry{Path: s.Rel(base), IsDir: true, Modified: fileTime(info)})
-					}
+					entries = append(entries, syncEntry{Path: s.Rel(base), IsDir: true})
 				}
 				return nil
 			}
@@ -71,18 +80,16 @@ func syncTree(s *Space) (entries []syncEntry, unreadable []string) {
 				return filepath.SkipDir // hidden behind the real Shared folder
 			}
 			if d.IsDir() {
-				info, err := d.Info()
-				if err != nil {
-					unreadable = append(unreadable, s.Rel(p))
-					return filepath.SkipDir
-				}
-				entries = append(entries, syncEntry{Path: s.Rel(p), IsDir: true, Modified: fileTime(info)})
+				// Folders are listed without times: only whether they exist
+				// matters, and Windows reports folder times lazily, which would
+				// change the fingerprint for nothing.
+				entries = append(entries, syncEntry{Path: s.Rel(p), IsDir: true})
 				return nil
 			}
 			if !d.Type().IsRegular() { // links and the like aren't synced
 				return nil
 			}
-			info, err := d.Info()
+			info, err := entryInfo(p, d)
 			if err != nil {
 				return nil
 			}

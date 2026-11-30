@@ -93,6 +93,9 @@ func deviceNameHere() string {
 	if i := strings.Index(host, "."); i > 0 {
 		host = host[:i]
 	}
+	if r := []rune(host); len(r) > 40 {
+		host = string(r[:40])
+	}
 	osName := map[string]string{"windows": "Windows", "linux": "Linux", "darwin": "Mac"}[runtime.GOOS]
 	if osName == "" {
 		osName = runtime.GOOS

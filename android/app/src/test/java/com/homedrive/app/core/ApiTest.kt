@@ -27,7 +27,7 @@ class TestServer private constructor(val base: String, private val proc: Process
 
     /** A pairing code, made on the server computer like `homedrive pair-code`. */
     fun pairCode(user: String = USER): String {
-        val p = ProcessBuilder(bin, "pair-code", "-data", data.path, "-user", user).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+        val p = ProcessBuilder(bin, "pair-code", "-data", data.path, "-user", user).redirectError(File(root, "pair-code.log")).start()
         val out = p.inputStream.bufferedReader().readText().trim()
         check(p.waitFor() == 0 && out.length == 6) { "pair-code failed: $out" }
         return out

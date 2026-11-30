@@ -72,6 +72,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: ${{ env.GRADLE_VERSION }}
+          # Keep the downloaded libraries for the emulator job and the next run
+          # (Maven Central turns away runners that download too much).
+          cache-read-only: false
       - uses: actions/setup-go@v7
         with:
           go-version-file: core/go.mod
@@ -130,7 +133,8 @@ jobs:
           if-no-files-found: ignore
 
   emulator:
-    needs: version
+    # After the build, so the libraries it downloaded come from the cache.
+    needs: [version, build]
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:

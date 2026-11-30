@@ -1,5 +1,6 @@
 package com.homedrive.app
 
+import android.annotation.SuppressLint
 import android.app.Application
 import android.content.Context
 import android.os.Build
@@ -74,6 +75,7 @@ class Session(private val context: Context) {
     }
 
     /** Saves a sign-in. After pairing it carries a new device key; a plain sign-in keeps this phone's. */
+    @SuppressLint("ApplySharedPref") // on disk before going on
     @Synchronized
     fun saveSignIn(server: String, s: SignIn) {
         val newDevice = s.deviceKey.isNotEmpty()
@@ -91,6 +93,7 @@ class Session(private val context: Context) {
         _changes.value++
     }
 
+    @SuppressLint("ApplySharedPref") // on disk before going on
     @Synchronized
     fun signOut() {
         secrets.remove(TOKEN)
@@ -176,9 +179,10 @@ class Session(private val context: Context) {
         get() = prefs.getBoolean("backup_videos", true)
         set(v) = prefs.edit().putBoolean("backup_videos", v).apply()
 
-    /** Where the backup has got to (see BackupRules.Place). */
+    /** Where the backup has got to (see BackupRules.Place). On disk right away, so a photo is never uploaded twice. */
     var backupPlace: String
         get() = prefs.getString("backup_place", "") ?: ""
+        @SuppressLint("ApplySharedPref")
         set(v) {
             prefs.edit().putString("backup_place", v).commit()
         }
@@ -201,7 +205,8 @@ class Session(private val context: Context) {
     }
 }
 
-/** Small secrets, encrypted with an Android Keystore key. */
+/** Small secrets, encrypted with an Android Keystore key (written to disk right away). */
+@SuppressLint("ApplySharedPref")
 private class Secrets(context: Context) {
     private val prefs = context.getSharedPreferences("homedrive-secrets", Context.MODE_PRIVATE)
     private val alias = "homedrive-secrets"

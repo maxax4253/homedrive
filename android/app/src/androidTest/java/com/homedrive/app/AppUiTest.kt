@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
@@ -166,6 +167,7 @@ class AppUiTest {
 
             // Clean up, then sign out: back to the sign-in screen, which now asks for a code.
             TestHomeDrive.api(context).delete(renamed)
+            compose.onNodeWithTag("settings").performScrollToNode(hasTestTag("signout"))
             compose.onNodeWithTag("signout").performClick()
             compose.waitForTag("confirm-signout")
             compose.onNodeWithTag("confirm-signout").performClick()

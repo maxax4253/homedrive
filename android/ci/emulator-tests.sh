@@ -32,7 +32,7 @@ PY
   done
   echo "::endgroup::"
   echo "::group::App log"
-  grep -E 'HomeDrive|homedrive|AndroidRuntime|WM-' android/app/build/emulator-logcat.txt | tail -300 || true
+  grep -E 'HomeDrive|homedrive|AndroidRuntime|WM-' android/app/build/emulator-logcat.txt | grep -v 'AppsFilter' | tail -200 || true
   echo "::endgroup::"
 fi
 exit $status
